@@ -1,0 +1,4657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yollr</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        /* Yollr Now Camera Interface */
+        .camera-screen {
+            background: #000;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh; /* Dynamic viewport height for mobile */
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .camera-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #222;
+            display: block;
+        }
+
+        .selfie-feed {
+            position: absolute;
+            top: 80px;
+            right: 16px;
+            width: 100px;
+            height: 133px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 3px solid white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        /* Larger selfie on bigger screens */
+        @media (min-width: 375px) {
+            .selfie-feed {
+                width: 120px;
+                height: 160px;
+            }
+        }
+
+        .selfie-camera {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Mirror front camera */
+            display: block;
+        }
+        
+        /* Yollr Now Countdown */
+        .camera-countdown {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            font-size: 120px;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+            z-index: 50;
+            background: rgba(0,0,0,0.3);
+            animation: pulse 1s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { text-shadow: 0 0 20px rgba(0,0,0,0.8); }
+            to { text-shadow: 0 0 30px rgba(255,255,255,0.8); }
+        }
+
+        /* Camera Instructions Overlay */
+        .camera-instructions {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 30;
+            background: rgba(0,0,0,0.7);
+            padding: 1rem 1.5rem;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            animation: fadeInDown 0.5s ease;
+        }
+
+        .instruction-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .instruction-hint {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+            font-weight: 500;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .container {
+            max-width: 414px;
+            margin: 0 auto;
+            background: #000;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* Camera Controls */
+        .camera-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .camera-controls > * {
+            pointer-events: auto;
+        }
+        
+        .camera-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 35px;
+            background: rgba(255,255,255,0.2);
+            border: 3px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        .camera-btn-inner {
+            width: 54px;
+            height: 54px;
+            border-radius: 27px;
+            background: white;
+        }
+        
+        .camera-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 25px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid white;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        /* Captured Photo Display */
+        .captured-photo {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+        
+        .main-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .pip-photo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 120px;
+            height: 160px;
+            border-radius: 12px;
+            border: 3px solid white;
+            object-fit: cover;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.7);
+            animation: pop-in 0.3s ease-out;
+        }
+        
+        @keyframes pop-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* Sharing Interface */
+        .sharing-screen {
+            background: #000;
+            min-height: 100vh;
+            padding: 6rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sharing-preview {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+        
+        .sharing-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .share-btn {
+            background: linear-gradient(135deg, #FF6B9D 0%, #C44569 100%);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+        
+        .emoji-picker {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .emoji-btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 0.75rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .emoji-btn:active {
+            transform: scale(0.9);
+            background: rgba(255,255,255,0.2);
+        }
+
+        .emoji-btn.selected {
+            border-color: #FF6B9D;
+            background: rgba(255,107,157,0.2);
+        }
+
+        .caption-input {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            color: white;
+            font-size: 1rem;
+            resize: none;
+            min-height: 100px;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 414px;
+            height: 44px;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            z-index: 200;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-left {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .status-right {
+            display: flex;
+            gap: 0.3rem;
+            align-items: center;
+        }
+
+        /* Header Navigation */
+        .header-nav {
+            position: fixed;
+            top: 44px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 414px;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-button {
+            background: none;
+            border: none;
+            color: #007AFF;
+            font-size: 1rem;
+            font-weight: 400;
+            cursor: pointer;
+            padding: 0.5rem;
+            min-width: 60px;
+            text-align: left;
+        }
+
+        .nav-button:disabled {
+            color: rgba(255,255,255,0.3);
+        }
+
+        .nav-button.right {
+            text-align: right;
+            color: #007AFF;
+            font-weight: 600;
+        }
+
+        .header-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            flex: 1;
+            text-align: center;
+        }
+
+        /* Landing Page */
+        .landing {
+            background: linear-gradient(135deg, #FF6B9D 0%, #C44569 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 6rem 2rem 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .app-icon {
+            width: 120px;
+            height: 120px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .app-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        .app-subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 3rem;
+            font-weight: 500;
+        }
+
+        .start-btn {
+            background: rgba(255,255,255,0.9);
+            color: #C44569;
+            border: none;
+            padding: 1.2rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .start-btn:hover {
+            background: white;
+            transform: translateY(-2px);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Cooldown Timer Display */
+        .cooldown-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            padding: 2rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .cooldown-display.hidden {
+            display: none;
+        }
+
+        .cooldown-icon {
+            font-size: 3rem;
+            animation: pulse 2s infinite;
+        }
+
+        .cooldown-text {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .cooldown-timer {
+            font-size: 3rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.1em;
+            color: #FFD700;
+            text-shadow: 0 2px 10px rgba(255,215,0,0.3);
+        }
+
+        .cooldown-hint {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 0.5rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Yollr Now Urgent Display (ONLY during 2-minute window) */
+        .yollrnow-urgent {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 2rem 0;
+            padding: 2.5rem 2rem;
+            background: linear-gradient(135deg, #FF6B9D 0%, #C44569 100%);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(255, 107, 157, 0.4);
+            animation: urgentPulse 2s infinite;
+        }
+
+        .yollrnow-urgent.hidden {
+            display: none;
+        }
+
+        .urgent-icon {
+            font-size: 4rem;
+            animation: shake 0.5s infinite;
+        }
+
+        .urgent-text {
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .urgent-timer {
+            font-size: 4rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.1em;
+            color: #FFD700;
+            text-shadow: 0 4px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .urgent-hint {
+            font-size: 1rem;
+            opacity: 0.95;
+            font-weight: 600;
+        }
+
+        @keyframes urgentPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 32px rgba(255, 107, 157, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 12px 40px rgba(255, 107, 157, 0.6); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+
+        /* Invite Button */
+        .invite-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            margin-top: 1.5rem;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .invite-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .invite-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Modal Overlay */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 1rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 24px;
+            padding: 2rem;
+            max-width: 450px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Invite Stats */
+        .invite-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: rgba(255,255,255,0.15);
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #FFD700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* Invite Form */
+        .invite-form {
+            margin-bottom: 2rem;
+        }
+
+        .invite-label {
+            display: block;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .invite-input {
+            flex: 1;
+            padding: 1rem;
+            font-size: 1.1rem;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-weight: 600;
+        }
+
+        .invite-input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .invite-send-btn {
+            width: 100%;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            background: linear-gradient(135deg, #4ECDC4, #44A08D);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.3);
+        }
+
+        .invite-send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.5);
+        }
+
+        .invite-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Invite Reward */
+        .invite-reward {
+            background: rgba(255,255,255,0.2);
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .reward-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .reward-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Invite Info */
+        .invite-info {
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .invite-info p {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .invite-info ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .invite-info li {
+            font-size: 0.95rem;
+            padding: 0.5rem 0;
+            opacity: 0.9;
+        }
+
+        /* Poll Screen */
+        .poll-screen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 6rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .poll-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .poll-counter {
+            color: rgba(255,255,255,0.8);
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .poll-progress {
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .poll-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ECDC4, #44A08D);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .poll-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .poll-question {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 2rem;
+            line-height: 1.3;
+        }
+
+        .poll-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .poll-option {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 1.2rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            min-height: 120px;
+        }
+
+        .poll-option:active {
+            transform: scale(0.98);
+        }
+
+        .poll-option.selected {
+            background: rgba(255,255,255,0.25);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+        }
+
+        .option-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #FF6B9D, #C44569);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        /* Results Screen */
+        .results-screen {
+            background: linear-gradient(135deg, #2C3E50 0%, #3498DB 100%);
+            min-height: 100vh;
+            padding: 6rem 1rem 6rem;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .results-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .results-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .results-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            margin-bottom: 2rem;
+        }
+
+        .flames-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .flame-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .flame-card:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateY(-2px);
+        }
+
+        .flame-emoji {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        .flame-content {
+            flex: 1;
+        }
+
+        .flame-question {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .flame-meta {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.9rem;
+        }
+
+        .flame-count {
+            background: linear-gradient(135deg, #FF6B9D, #C44569);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .hint-btn {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            margin-left: 0.5rem;
+        }
+
+        .hint-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255,165,0,0.4);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1.5rem;
+        }
+
+        .nav-btn.active {
+            color: white;
+        }
+
+        .nav-btn:hover {
+            color: #FF6B9D;
+            transform: translateY(-2px);
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+        }
+
+        .nav-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        /* Moments Feed Screen */
+        .moments-feed {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 6rem 1rem 6rem;
+        }
+
+        .feed-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .feed-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feed-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .feed-subtitle {
+            color: rgba(255,255,255,0.8);
+            font-size: 1rem;
+        }
+
+        .moments-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .moment-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+        }
+
+        .moment-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .late-badge {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255, 107, 107, 0.9);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .moment-photo {
+            width: 100%;
+            aspect-ratio: 3/4;
+            object-fit: cover;
+        }
+
+        .moment-info {
+            padding: 0.75rem;
+        }
+
+        .moment-caption {
+            color: white;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .moment-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.75rem;
+        }
+
+        .moment-time {
+            opacity: 0.8;
+        }
+
+        .empty-moments {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .empty-moments-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-moments-text {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-moments-btn {
+            background: white;
+            color: #764ba2;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .empty-moments-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        /* Moment Modal (Fullscreen View) */
+        .moment-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 30000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .moment-modal.show {
+            opacity: 1;
+        }
+
+        .moment-modal-content {
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .moment-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 2rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: all 0.3s ease;
+        }
+
+        .moment-close:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+
+        .moment-photos {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .moment-main-photo {
+            width: 100%;
+            border-radius: 16px;
+            display: block;
+        }
+
+        .moment-selfie-photo {
+            position: absolute;
+            bottom: 1rem;
+            left: 1rem;
+            width: 120px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 3px solid white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .moment-details {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            color: white;
+        }
+
+        .moment-caption-full {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .moment-timestamp {
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        /* Hint Screen */
+        .hint-screen {
+            background: linear-gradient(135deg, #8360C3 0%, #2EBEF7 100%);
+            min-height: 100vh;
+            padding: 6rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hint-icon {
+            width: 150px;
+            height: 150px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            margin-bottom: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .hint-icon:hover {
+            transform: scale(1.05) rotate(5deg);
+            background: rgba(255,255,255,0.3);
+        }
+
+        .hint-clickable-area {
+            cursor: pointer;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .hint-clickable-area:hover {
+            transform: scale(1.02);
+        }
+
+        .hint-clickable-area:active {
+            transform: scale(0.98);
+        }
+
+        .hint-title {
+            font-size: 2rem;
+            font-weight: 900;
+            margin: 1.5rem 0 1rem 0;
+            pointer-events: none;
+        }
+
+        .hint-description {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 1rem;
+            max-width: 300px;
+            line-height: 1.4;
+            pointer-events: none;
+        }
+
+        .premium-card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(255,255,255,0.2);
+            max-width: 350px;
+        }
+
+        .premium-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: #FFD700;
+        }
+
+        .premium-features {
+            list-style: none;
+            margin: 1.5rem 0;
+        }
+
+        .premium-features li {
+            padding: 0.5rem 0;
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        .premium-btn {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .premium-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,165,0,0.4);
+        }
+
+        .skip-btn {
+            background: transparent;
+            color: rgba(255,255,255,0.8);
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 0.8rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .skip-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        /* Bottom Action Bar */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 414px;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem;
+            z-index: 100;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #007AFF, #0051D5);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-btn:disabled {
+            background: rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.5);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-in-right {
+            animation: slideInRight 0.4s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .slide-in-left {
+            animation: slideInLeft 0.4s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .bounce {
+            animation: bounce 0.6s ease-out;
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-8px) rotate(-3deg); }
+            75% { transform: translateX(8px) rotate(3deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            z-index: 1000;
+            max-width: 280px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
+            animation: toastIn 0.3s ease-out;
+        }
+
+        @keyframes toastIn {
+            from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Payment Modal */
+        .payment-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            padding: 1.5rem;
+        }
+
+        .payment-modal.show {
+            opacity: 1;
+        }
+
+        .payment-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .payment-modal.show .payment-content {
+            transform: scale(1);
+        }
+
+        .payment-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .payment-header h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: white;
+        }
+
+        .payment-header p {
+            opacity: 0.9;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .payment-features {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 0;
+            color: white;
+        }
+
+        .feature-item:not(:last-child) {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+            width: 2rem;
+            text-align: center;
+        }
+
+        .payment-price {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .payment-price h3 {
+            font-size: 2.5rem;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .payment-price p {
+            opacity: 0.8;
+            color: white;
+        }
+
+        .payment-btn-primary {
+            width: 100%;
+            padding: 1.25rem;
+            background: white;
+            color: #764ba2;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .payment-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .payment-btn-secondary {
+            width: 100%;
+            padding: 1rem;
+            background: transparent;
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .payment-btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 375px) {
+            .poll-question {
+                font-size: 1.6rem;
+            }
+
+            .results-title {
+                font-size: 2rem;
+            }
+
+            .app-title {
+                font-size: 2.2rem;
+            }
+
+            .payment-content {
+                padding: 2rem 1.5rem;
+            }
+
+            .payment-price h3 {
+                font-size: 2rem;
+            }
+        }
+        /* Phone Auth Screens */
+        .auth-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 2000;
+        }
+
+        .auth-screen.hidden {
+            display: none;
+        }
+
+        .auth-logo {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            animation: bounce 2s infinite;
+        }
+
+        .auth-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .auth-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .auth-form {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .phone-input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .country-code {
+            width: 80px;
+            padding: 1rem;
+            font-size: 1.1rem;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .auth-input {
+            flex: 1;
+            padding: 1rem;
+            font-size: 1.1rem;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .auth-input::placeholder {
+            color: rgba(255,255,255,0.6);
+        }
+
+        .auth-input:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* Fix dropdown visibility - white background with blue text (consistent with button) */
+        select.auth-input {
+            color: #6366f1;
+            background: white;
+            font-weight: 600;
+            border: none;
+        }
+
+        select.auth-input option {
+            background: white;
+            color: #6366f1;
+            padding: 0.5rem;
+        }
+
+        .otp-inputs {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .otp-digit {
+            width: 50px;
+            height: 60px;
+            font-size: 1.5rem;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-weight: 700;
+        }
+
+        .otp-digit:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.15);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        .auth-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .auth-link {
+            color: white;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .auth-timer {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #recaptcha-container {
+            display: flex;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <!-- Phone Number Input Screen -->
+    <div id="phone-auth-screen" class="auth-screen">
+        <div class="auth-logo">🔥</div>
+        <h1 class="auth-title">Welcome to Yollr</h1>
+        <p class="auth-subtitle">Enter your phone number to get started</p>
+
+        <form class="auth-form" id="phone-form" onsubmit="sendOTP(event)">
+            <div class="phone-input-group">
+                <input type="text" class="country-code" value="+1" readonly>
+                <input
+                    type="tel"
+                    class="auth-input"
+                    id="phone-number"
+                    placeholder="(555) 123-4567"
+                    maxlength="14"
+                    required
+                    autocomplete="tel"
+                >
+            </div>
+            <div id="recaptcha-container"></div>
+            <button type="submit" class="auth-btn" id="send-code-btn">
+                Continue
+            </button>
+        </form>
+
+        <p class="auth-timer" style="opacity: 0.6; font-size: 0.85rem; margin-top: 2rem;">
+            By continuing, you agree to our Terms & Privacy Policy
+        </p>
+    </div>
+
+    <!-- OTP Verification Screen -->
+    <div id="otp-verify-screen" class="auth-screen hidden">
+        <div class="auth-logo">📱</div>
+        <h1 class="auth-title">Enter Code</h1>
+        <p class="auth-subtitle">Enter any 6 digits to continue</p>
+
+        <form class="auth-form" id="otp-form" onsubmit="verifyOTP(event)">
+            <div class="otp-inputs">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-1" autocomplete="off">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-2" autocomplete="off">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-3" autocomplete="off">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-4" autocomplete="off">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-5" autocomplete="off">
+                <input type="text" class="otp-digit" maxlength="1" id="otp-6" autocomplete="off">
+            </div>
+
+            <button type="submit" class="auth-btn" id="verify-btn">
+                Verify
+            </button>
+        </form>
+
+        <p class="auth-link" onclick="changePhoneNumber()">Change phone number</p>
+    </div>
+
+    <!-- School Selection Screen (Geo-Fenced) -->
+    <div id="school-select-screen" class="auth-screen hidden">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-title">Select Your School</h1>
+        <p class="auth-subtitle">We detected you're near these schools</p>
+
+        <div class="auth-form" id="school-form">
+            <select class="auth-input" id="school-select" style="cursor: pointer;">
+                <option value="">Detecting schools...</option>
+            </select>
+
+            <select class="auth-input" id="grade-select" style="cursor: pointer;">
+                <option value="">Select grade...</option>
+                <option value="9">9th Grade (Freshman)</option>
+                <option value="10">10th Grade (Sophomore)</option>
+                <option value="11">11th Grade (Junior)</option>
+                <option value="12">12th Grade (Senior)</option>
+                <option value="college-1">College Freshman</option>
+                <option value="college-2">College Sophomore</option>
+                <option value="college-3">College Junior</option>
+                <option value="college-4">College Senior</option>
+            </select>
+
+            <button class="auth-btn" onclick="completeOnboarding()">
+                Let's Go! 🎉
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-left">
+                <span>9:41</span>
+            </div>
+            <div class="status-right">
+                <span>🔋</span>
+                <span>📶</span>
+                <span>📶</span>
+            </div>
+        </div>
+
+        <!-- Header Navigation -->
+        <div class="header-nav">
+            <button class="nav-button" id="back-btn" onclick="goBack()" disabled>← Back</button>
+            <div class="header-title" id="header-title">Yollr</div>
+            <button class="nav-button right" id="action-btn" onclick="headerAction()"></button>
+        </div>
+
+        <!-- Landing Screen -->
+        <div id="landing" class="landing fade-in">
+            <div class="app-icon">🔥</div>
+            <div class="app-title">Yollr</div>
+            <div class="app-subtitle">Anon. Positive. Real. Yollr 💖</div>
+
+            <!-- Yollr Now Urgent Window (ONLY shows during 2-minute window) -->
+            <div id="yollrnow-urgent" class="yollrnow-urgent hidden">
+                <div class="urgent-icon">⚡</div>
+                <div class="urgent-text">Yollr Now is LIVE!</div>
+                <div class="urgent-timer" id="urgent-timer">1:59</div>
+                <div class="urgent-hint">Capture your moment before it's gone!</div>
+            </div>
+
+            <button class="start-btn bounce" id="start-btn" onclick="startApp()">
+                Let's see 👀
+            </button>
+        </div>
+
+        <!-- Poll Screen -->
+        <div id="poll-screen" class="poll-screen hidden">
+            <div class="poll-header">
+                <div class="poll-counter" id="poll-counter">Question 1 of 4</div>
+                <div class="poll-progress">
+                    <div class="poll-progress-fill" id="poll-progress-fill" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <div class="poll-card">
+                <div class="poll-question" id="poll-question">
+                    Who do you secretly admire?
+                </div>
+                <div class="poll-options" id="poll-options">
+                    <!-- Options populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="results-screen hidden">
+            <div class="results-header">
+                <div class="results-icon">🔥</div>
+                <div class="results-title">Your Flames</div>
+                <div class="results-subtitle" id="results-subtitle">See who's talking about you</div>
+            </div>
+
+            <div class="flames-list" id="flames-list">
+                <!-- Flame cards populated by JS -->
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bottom-nav">
+                <button class="nav-btn active" onclick="app.navigateTo('results-screen')">
+                    <span class="nav-icon">🔥</span>
+                    <span class="nav-label">Flames</span>
+                </button>
+                <button class="nav-btn" onclick="app.navigateTo('moments-feed')">
+                    <span class="nav-icon">📸</span>
+                    <span class="nav-label">Moments</span>
+                </button>
+                <button class="nav-btn" onclick="app.startCamera()">
+                    <span class="nav-icon">📷</span>
+                    <span class="nav-label">Camera</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Moments Feed Screen -->
+        <div id="moments-feed" class="moments-feed hidden">
+            <div class="feed-header">
+                <div class="feed-icon">📸</div>
+                <div class="feed-title">Yollr Moments</div>
+                <div class="feed-subtitle" id="feed-subtitle">Your authentic moments</div>
+            </div>
+
+            <div class="moments-grid" id="moments-grid">
+                <!-- Moments populated by JS -->
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bottom-nav">
+                <button class="nav-btn" onclick="app.navigateTo('results-screen')">
+                    <span class="nav-icon">🔥</span>
+                    <span class="nav-label">Flames</span>
+                </button>
+                <button class="nav-btn active" onclick="app.navigateTo('moments-feed')">
+                    <span class="nav-icon">📸</span>
+                    <span class="nav-label">Moments</span>
+                </button>
+                <button class="nav-btn" onclick="app.startCamera()">
+                    <span class="nav-icon">📷</span>
+                    <span class="nav-label">Camera</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Camera Screen (Yollr Now Style) -->
+        <div id="camera-screen" class="camera-screen hidden">
+            <div class="camera-container">
+                <!-- Camera Instructions Overlay -->
+                <div class="camera-instructions" id="camera-instructions">
+                    <div class="instruction-text">📸 Tap the circle to capture</div>
+                    <div class="instruction-hint">First: Back camera, Then: Selfie</div>
+                </div>
+
+                <video id="main-camera" class="camera-feed" autoplay playsinline></video>
+                <div class="selfie-feed">
+                    <video id="selfie-camera" class="selfie-camera" autoplay playsinline></video>
+                </div>
+
+                <div class="captured-photo" id="captured-photo">
+                    <img id="main-photo" class="main-photo" src="" alt="Captured photo">
+                    <img id="pip-photo" class="pip-photo" src="" alt="Selfie photo">
+                </div>
+
+                <div class="camera-controls">
+                    <div class="camera-option" id="flip-camera">
+                        🔄
+                    </div>
+                    <div class="camera-btn" id="capture-btn">
+                        <div class="camera-btn-inner"></div>
+                    </div>
+                    <div class="camera-option" id="flash-toggle">
+                        ⚡
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sharing Screen -->
+        <div id="sharing-screen" class="sharing-screen hidden">
+            <div class="sharing-preview">
+                <img id="share-main-photo" class="main-photo" src="" alt="Main photo">
+                <img id="share-pip-photo" class="pip-photo" src="" alt="Selfie photo">
+            </div>
+            
+            <div class="sharing-actions">
+                <div class="emoji-picker">
+                    <button class="emoji-btn" data-emoji="😊">😊</button>
+                    <button class="emoji-btn" data-emoji="😂">😂</button>
+                    <button class="emoji-btn" data-emoji="❤️">❤️</button>
+                    <button class="emoji-btn" data-emoji="🔥">🔥</button>
+                    <button class="emoji-btn" data-emoji="👍">👍</button>
+                    <button class="emoji-btn" data-emoji="😎">😎</button>
+                    <button class="emoji-btn" data-emoji="🎉">🎉</button>
+                    <button class="emoji-btn" data-emoji="💯">💯</button>
+                </div>
+                <textarea class="caption-input" id="caption-input" placeholder="Add a caption or tap an emoji..."></textarea>
+                <button class="share-btn" id="share-btn">Share Moment</button>
+                <button class="share-btn" id="retake-btn" style="background: rgba(255,255,255,0.2);">Retake</button>
+            </div>
+        </div>
+
+        <!-- Hint Screen -->
+        <div id="hint-screen" class="hint-screen hidden">
+            <div class="hint-clickable-area" onclick="revealHint()">
+                <div class="hint-icon bounce">
+                    🎁
+                </div>
+
+                <div class="hint-title">Get a Clue</div>
+                <div class="hint-description" id="hint-description">
+                    Tap anywhere to reveal hints!
+                </div>
+            </div>
+
+            <div class="premium-card">
+                <div class="premium-title">💎 Get Full Access</div>
+                <ul class="premium-features">
+                    <li>🔍 Get unlimited hints</li>
+                    <li>💡 Reveal voter clues</li>
+                    <li>💕 See all your flames</li>
+                    <li>🔥 Unlimited reveals daily</li>
+                </ul>
+                <button class="premium-btn" onclick="upgradeToPremium()">
+                    Try Free for 3 Days
+                </button>
+                <button class="skip-btn" onclick="skipUpgrade()">
+                    Not Now
+                </button>
+            </div>
+        </div>
+
+        <!-- Invite Friends Modal -->
+        <div id="invite-modal" class="modal hidden">
+            <div class="modal-content">
+                <button class="modal-close" onclick="closeInviteModal()">✕</button>
+
+                <div class="modal-header">
+                    <div class="modal-icon">⚡</div>
+                    <h2 class="modal-title">Skip the Wait!</h2>
+                    <p class="modal-subtitle">Invite a friend and unlock polls instantly</p>
+                </div>
+
+                <div class="invite-stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="invites-sent">0</div>
+                        <div class="stat-label">Invites Sent</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="invites-joined">0</div>
+                        <div class="stat-label">Friends Joined</div>
+                    </div>
+                </div>
+
+                <div class="invite-form">
+                    <label class="invite-label">Enter your friend's phone number:</label>
+                    <div class="phone-input-group">
+                        <input type="text" class="country-code" value="+1" readonly>
+                        <input type="tel" class="invite-input" id="invite-phone"
+                               placeholder="(555) 123-4567" maxlength="14">
+                    </div>
+                    <button class="invite-send-btn" onclick="sendInvite()">
+                        📱 Send Invite Link
+                    </button>
+                </div>
+
+                <div class="invite-reward hidden" id="invite-reward">
+                    <div class="reward-icon">🎉</div>
+                    <div class="reward-text">Friend invited! When they join, your polls unlock early!</div>
+                </div>
+
+                <div class="invite-info">
+                    <p><strong>How it works:</strong></p>
+                    <ul>
+                        <li>✅ Send invite link via text</li>
+                        <li>⏰ They sign up with your code</li>
+                        <li>🔓 Your cooldown ends instantly!</li>
+                        <li>🎁 Both get bonus flames</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="bottom-bar" id="bottom-bar">
+            <button class="action-btn" id="main-action-btn" onclick="mainAction()" disabled>
+                Select an Answer
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // App State Management
+        class GASApp {
+            constructor() {
+                this.currentScreen = 'landing';
+                this.screenHistory = ['landing'];
+                this.currentPoll = 0;
+                this.selectedAnswer = null;
+                this.userAnswers = [];
+                this.userFlames = this.loadFlames();
+                this.currentFlame = null;
+                this.hasCompletedToday = this.checkCompletedToday();
+                this.posts = [];
+                
+                // Camera state
+                this.cameraActive = false;
+                this.frontCamera = false;
+                this.mainStream = null;
+                this.selfieStream = null;
+                this.capturedMainPhoto = null;
+                this.capturedSelfiePhoto = null;
+
+                // Yollr Now Timer State (independent from voting polls)
+                this.yollrnowWindow = this.checkBerealWindow();
+                this.yollrnowCaptured = this.checkBerealCaptured();
+                this.yollrnowInterval = null;
+
+                this.initializePolls();
+                this.loadPosts();
+                this.initializeBerealTimer();
+            }
+            
+            // Load posts from localStorage
+            loadPosts() {
+                try {
+                    // Load from localStorage instead of backend
+                    const savedPosts = JSON.parse(localStorage.getItem('yollr_posts') || '[]');
+                    this.posts = savedPosts;
+                    console.log('Posts loaded from localStorage:', this.posts.length, 'posts');
+
+                    // Update UI if on results screen
+                    if (this.currentScreen === 'results-screen') {
+                        this.updatePostsDisplay();
+                    }
+                } catch (error) {
+                    console.error('Error loading posts:', error);
+                    this.posts = [];
+                }
+            }
+            
+            // Update posts display in results screen
+            updatePostsDisplay() {
+                const flamesList = document.getElementById('flames-list');
+                
+                // Add posts section if on results screen
+                if (this.currentScreen === 'results-screen' && this.posts.length > 0) {
+                    const postsSection = document.createElement('div');
+                    postsSection.className = 'posts-section';
+                    postsSection.innerHTML = `
+                        <h3 class="posts-title">Recent Yollr Moments</h3>
+                        <div class="posts-container" id="posts-container"></div>
+                    `;
+                    
+                    // Add after flames list
+                    const postsContainer = flamesList.parentNode.insertBefore(postsSection, flamesList.nextSibling);
+                    
+                    // Add posts to container
+                    const postsContainerEl = document.getElementById('posts-container');
+                    postsContainerEl.innerHTML = '';
+                    
+                    this.posts.forEach(post => {
+                        const postEl = document.createElement('div');
+                        postEl.className = 'post-item';
+                        postEl.innerHTML = `
+                            <div class="post-header">
+                                <div class="post-user">👤 ${post.user?.username || 'Anonymous'}</div>
+                                <div class="post-time">${new Date(post.createdAt).toLocaleTimeString()}</div>
+                            </div>
+                            <div class="post-photos">
+                                <img class="post-main-photo" src="${post.mainPhoto}" alt="Main photo">
+                                <img class="post-pip-photo" src="${post.selfiePhoto}" alt="Selfie photo">
+                            </div>
+                            <div class="post-caption">${post.caption || ''}</div>
+                            <div class="post-actions">
+                                <button class="post-like-btn">❤️ ${post.likes?.length || 0}</button>
+                                <button class="post-comment-btn">💬 ${post.comments?.length || 0}</button>
+                            </div>
+                        `;
+                        postsContainerEl.appendChild(postEl);
+                    });
+                }
+            }
+            
+            // Camera functionality
+            openCamera() {
+                // CONSISTENT WITH POLL PATTERN: Check if user can access camera
+                const timeRemaining = this.getBerealTimeRemaining();
+                const captured = this.checkBerealCaptured();
+
+                // Already captured today
+                if (captured) {
+                    this.showToast('📸 You already posted your Yollr Moment today!');
+                    return;
+                }
+
+                // Not in active 2-minute window - show when it opens (like polls)
+                if (!timeRemaining || !timeRemaining.active) {
+                    const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+                    if (storedData.time) {
+                        const yollrnowTime = new Date(storedData.time);
+                        const hours = yollrnowTime.getHours();
+                        const minutes = yollrnowTime.getMinutes();
+                        const timeStr = `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+
+                        this.showToast(`📸 Yollr Moment opens at ${timeStr}`);
+                    } else {
+                        this.showToast('⏰ Wait for the daily Yollr Moment notification!');
+                    }
+                    return;
+                }
+
+                // Window is active - open camera!
+                this.navigateTo('camera-screen');
+                this.initializeCamera();
+
+                // Set up camera controls
+                document.getElementById('capture-btn').onclick = () => this.capturePhotos();
+                document.getElementById('flip-camera').onclick = () => this.flipCamera();
+            }
+            async initializeCamera() {
+                try {
+                    // Check if getUserMedia is supported
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error('Camera API not supported in this browser');
+                    }
+
+                    // Stop any existing streams
+                    this.stopCameraStreams();
+
+                    // Yollr Now-style: Start with BACK camera ONLY (no PIP yet)
+                    const backConstraints = {
+                        video: {
+                            facingMode: { exact: "environment" },
+                            width: { ideal: 1920, max: 1920 },
+                            height: { ideal: 1080, max: 1080 },
+                            frameRate: { ideal: 30, max: 30 }
+                        },
+                        audio: false
+                    };
+
+                    // Get back camera only
+                    try {
+                        this.mainStream = await navigator.mediaDevices.getUserMedia(backConstraints);
+                    } catch (backError) {
+                        console.warn('Exact back camera failed, trying fallback:', backError);
+                        const fallbackBack = {
+                            video: {
+                                facingMode: "environment",
+                                width: { ideal: 1920 },
+                                height: { ideal: 1080 }
+                            },
+                            audio: false
+                        };
+                        this.mainStream = await navigator.mediaDevices.getUserMedia(fallbackBack);
+                    }
+
+                    document.getElementById('main-camera').srcObject = this.mainStream;
+                    this.cameraActive = true;
+
+                    // Hide captured photos, show back camera only
+                    document.getElementById('captured-photo').style.display = 'none';
+                    document.getElementById('main-camera').style.display = 'block';
+
+                    // Hide PIP initially (Yollr Now style - shows after capture)
+                    document.getElementById('selfie-camera').parentElement.style.display = 'none';
+
+                    // Add countdown element
+                    const cameraContainer = document.querySelector('.camera-container');
+                    if (!document.getElementById('camera-countdown')) {
+                        const countdownEl = document.createElement('div');
+                        countdownEl.id = 'camera-countdown';
+                        countdownEl.className = 'camera-countdown';
+                        countdownEl.style.display = 'none';
+                        cameraContainer.appendChild(countdownEl);
+                    }
+
+                    console.log('Back camera initialized successfully');
+
+                } catch (error) {
+                    console.error("Error accessing camera:", error);
+                    this.handleCameraError(error);
+                }
+            }
+
+            handleCameraError(error) {
+                let errorMessage = "Unable to access camera.\n\n";
+                let solution = "";
+
+                // Detect specific error types
+                if (window.location.protocol === 'http:' &&
+                    window.location.hostname !== 'localhost' &&
+                    window.location.hostname !== '127.0.0.1') {
+                    errorMessage = "🔒 HTTPS Required for Camera Access\n\n";
+                    solution = "Modern browsers require secure connections.\n\n";
+                    solution += "✅ Quick Fix:\n";
+                    solution += "1. Open Terminal/Command Prompt\n";
+                    solution += "2. Run: npx ngrok http 5000\n";
+                    solution += "3. Use the https:// URL on your device\n\n";
+                    solution += "Or see CAMERA_SETUP_GUIDE.md";
+                } else if (error.name === 'NotAllowedError') {
+                    errorMessage = "📷 Camera Permission Denied\n\n";
+                    solution = "Please allow camera access:\n\n";
+                    solution += "Chrome: Click 🔒 in address bar → Permissions\n";
+                    solution += "Safari: Settings → Safari → Camera → Allow\n";
+                    solution += "Firefox: Click 🔒 → Permissions → Camera\n\n";
+                    solution += "Then refresh the page.";
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage = "📷 No Camera Found\n\n";
+                    solution = "This device doesn't have a camera.\n";
+                    solution += "Try on a phone or laptop with camera.";
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage = "📷 Camera In Use\n\n";
+                    solution = "Camera is being used by another app.\n\n";
+                    solution += "Close: Zoom, Teams, Camera app, etc.\n";
+                    solution += "Then try again.";
+                } else if (error.name === 'OverconstrainedError') {
+                    errorMessage = "📷 Camera Compatibility Issue\n\n";
+                    solution = "Your device's camera doesn't support\n";
+                    solution += "the requested settings.\n\n";
+                    solution += "This is a known limitation.";
+                } else if (error.message && error.message.includes('not supported')) {
+                    errorMessage = "📷 Browser Not Supported\n\n";
+                    solution = "Try using:\n";
+                    solution += "• Chrome (recommended)\n";
+                    solution += "• Safari (iOS)\n";
+                    solution += "• Firefox\n";
+                } else {
+                    errorMessage = "📷 Camera Error\n\n";
+                    solution = error.message || "Unknown error occurred";
+                }
+
+                alert(errorMessage + solution);
+                this.goBack();
+            }
+            
+            stopCameraStreams() {
+                // Stop main camera stream
+                if (this.mainStream) {
+                    this.mainStream.getTracks().forEach(track => track.stop());
+                    this.mainStream = null;
+                }
+                
+                // Stop selfie camera stream
+                if (this.selfieStream) {
+                    this.selfieStream.getTracks().forEach(track => track.stop());
+                    this.selfieStream = null;
+                }
+                
+                this.cameraActive = false;
+            }
+            
+            flipCamera() {
+                this.frontCamera = !this.frontCamera;
+                this.initializeCamera();
+            }
+            
+            capturePhotos() {
+                if (!this.cameraActive) return;
+                
+                // Start Yollr Now-style countdown
+                const countdownEl = document.getElementById('camera-countdown');
+                countdownEl.style.display = 'flex';
+                countdownEl.textContent = '3';
+                
+                // Disable capture button during countdown
+                const captureBtn = document.getElementById('capture-btn');
+                captureBtn.style.pointerEvents = 'none';
+                
+                // Run countdown
+                let count = 3;
+                const countdownInterval = setInterval(() => {
+                    count--;
+                    if (count > 0) {
+                        countdownEl.textContent = count.toString();
+                    } else {
+                        clearInterval(countdownInterval);
+                        countdownEl.textContent = 'SMILE!';
+                        
+                        // Take photos in quick succession
+                        setTimeout(() => {
+                            this.takeBothPhotos();
+                            countdownEl.style.display = 'none';
+                            captureBtn.style.pointerEvents = 'auto';
+                        }, 500);
+                    }
+                }, 1000);
+            }
+            
+            showFlashEffect() {
+                // Create flash element if it doesn't exist
+                let flashEl = document.getElementById('camera-flash');
+                if (!flashEl) {
+                    flashEl = document.createElement('div');
+                    flashEl.id = 'camera-flash';
+                    flashEl.style.position = 'absolute';
+                    flashEl.style.top = '0';
+                    flashEl.style.left = '0';
+                    flashEl.style.width = '100%';
+                    flashEl.style.height = '100%';
+                    flashEl.style.backgroundColor = 'white';
+                    flashEl.style.opacity = '0';
+                    flashEl.style.transition = 'opacity 0.1s ease-out';
+                    flashEl.style.zIndex = '100';
+                    document.querySelector('.camera-container').appendChild(flashEl);
+                }
+                
+                // Flash effect
+                flashEl.style.opacity = '1';
+                setTimeout(() => {
+                    flashEl.style.opacity = '0';
+                }, 100);
+            }
+            
+            async takeBothPhotos() {
+                try {
+                    // Step 1: Capture back camera photo
+                    const mainVideo = document.getElementById('main-camera');
+                    const mainCanvas = document.createElement('canvas');
+                    mainCanvas.width = mainVideo.videoWidth;
+                    mainCanvas.height = mainVideo.videoHeight;
+                    mainCanvas.getContext('2d').drawImage(mainVideo, 0, 0);
+                    this.capturedMainPhoto = mainCanvas.toDataURL('image/jpeg');
+
+                    // Flash effect
+                    this.showFlashEffect();
+
+                    // Step 2: Switch to front camera immediately
+                    await this.switchToFrontCamera();
+
+                    // Step 3: Capture front camera (selfie) after brief delay
+                    setTimeout(() => {
+                        try {
+                            const selfieVideo = document.getElementById('selfie-camera');
+                            const selfieCanvas = document.createElement('canvas');
+                            selfieCanvas.width = selfieVideo.videoWidth;
+                            selfieCanvas.height = selfieVideo.videoHeight;
+
+                            // Flip horizontally for selfie to look natural
+                            const ctx = selfieCanvas.getContext('2d');
+                            ctx.scale(-1, 1);
+                            ctx.drawImage(selfieVideo, -selfieCanvas.width, 0, selfieCanvas.width, selfieCanvas.height);
+                            this.capturedSelfiePhoto = selfieCanvas.toDataURL('image/jpeg');
+
+                            // Flash effect for selfie
+                            this.showFlashEffect();
+
+                            // Display captured photos
+                            document.getElementById('main-photo').src = this.capturedMainPhoto;
+                            document.getElementById('pip-photo').src = this.capturedSelfiePhoto;
+                            document.getElementById('captured-photo').style.display = 'block';
+
+                            // Hide video feeds
+                            document.getElementById('main-camera').style.display = 'none';
+                            document.getElementById('selfie-camera').parentElement.style.display = 'none';
+
+                            // Set up sharing screen
+                            document.getElementById('share-main-photo').src = this.capturedMainPhoto;
+                            document.getElementById('share-pip-photo').src = this.capturedSelfiePhoto;
+
+                            // Automatically continue to sharing step
+                            this.showSharingScreen();
+                        } catch (innerError) {
+                            console.error("Error capturing selfie:", innerError);
+                            alert("Failed to capture selfie. Please try again.");
+                        }
+                    }, 500);
+
+                } catch (error) {
+                    console.error("Error capturing photos:", error);
+                    alert("Failed to capture photos. Please try again.");
+                }
+            }
+
+            async switchToFrontCamera() {
+                // Get front camera constraints
+                const frontConstraints = {
+                    video: {
+                        facingMode: { exact: "user" },
+                        width: { ideal: 1280, max: 1280 },
+                        height: { ideal: 720, max: 720 },
+                        frameRate: { ideal: 30, max: 30 }
+                    },
+                    audio: false
+                };
+
+                try {
+                    this.selfieStream = await navigator.mediaDevices.getUserMedia(frontConstraints);
+                } catch (frontError) {
+                    console.warn('Exact front camera failed, trying fallback:', frontError);
+                    const fallbackFront = {
+                        video: {
+                            facingMode: "user",
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: false
+                    };
+                    this.selfieStream = await navigator.mediaDevices.getUserMedia(fallbackFront);
+                }
+
+                // Hide back camera, show front camera
+                document.getElementById('main-camera').style.display = 'none';
+                document.getElementById('selfie-camera').srcObject = this.selfieStream;
+                document.getElementById('selfie-camera').parentElement.style.display = 'block';
+            }
+            
+            showFlashEffect() {
+                // Create flash element if it doesn't exist
+                if (!document.getElementById('camera-flash')) {
+                    const flashEl = document.createElement('div');
+                    flashEl.id = 'camera-flash';
+                    flashEl.style.position = 'absolute';
+                    flashEl.style.top = '0';
+                    flashEl.style.left = '0';
+                    flashEl.style.width = '100%';
+                    flashEl.style.height = '100%';
+                    flashEl.style.backgroundColor = 'white';
+                    flashEl.style.opacity = '0';
+                    flashEl.style.transition = 'opacity 0.1s ease-out';
+                    flashEl.style.pointerEvents = 'none';
+                    flashEl.style.zIndex = '100';
+                    document.querySelector('.camera-container').appendChild(flashEl);
+                }
+                
+                // Show and hide flash
+                const flashEl = document.getElementById('camera-flash');
+                flashEl.style.opacity = '1';
+                setTimeout(() => {
+                    flashEl.style.opacity = '0';
+                }, 100);
+            }
+            
+            retakePhotos() {
+                // Reset camera controls
+                const captureBtn = document.getElementById('capture-btn');
+                captureBtn.innerHTML = '<div class="camera-btn-inner"></div>';
+                captureBtn.onclick = () => this.capturePhotos();
+                
+                const flipBtn = document.getElementById('flip-camera');
+                flipBtn.innerHTML = '🔄';
+                flipBtn.onclick = () => this.flipCamera();
+                
+                // Hide captured photos, show video feeds
+                document.getElementById('captured-photo').style.display = 'none';
+                document.getElementById('main-camera').style.display = 'block';
+                document.getElementById('selfie-camera').parentElement.style.display = 'block';
+            }
+            
+            showSharingScreen() {
+                // Reset caption and bind actions
+                const captionEl = document.querySelector('.caption-input');
+                if (captionEl) captionEl.value = '';
+
+                // Ensure preview images are set
+                const shareMain = document.getElementById('share-main-photo');
+                const sharePip = document.getElementById('share-pip-photo');
+                if (shareMain) shareMain.src = this.capturedMainPhoto || '';
+                if (sharePip) sharePip.src = this.capturedSelfiePhoto || '';
+
+                // Bind emoji buttons
+                document.querySelectorAll('.emoji-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        const emoji = btn.dataset.emoji;
+                        const currentCaption = document.getElementById('caption-input').value;
+                        document.getElementById('caption-input').value = currentCaption + emoji;
+
+                        // Visual feedback
+                        btn.classList.add('selected');
+                        setTimeout(() => btn.classList.remove('selected'), 300);
+                    };
+                });
+
+                // Bind share and retake handlers
+                const shareBtn = document.getElementById('share-btn');
+                const retakeBtn = document.getElementById('retake-btn');
+                if (shareBtn) shareBtn.onclick = () => this.sharePhoto();
+                if (retakeBtn) retakeBtn.onclick = () => {
+                    this.navigateTo('camera-screen');
+                    this.retakePhotos();
+                };
+
+                this.navigateTo('sharing-screen');
+            }
+            
+            sharePhoto() {
+                // Get caption text
+                const caption = document.querySelector('.caption-input').value;
+
+                try {
+                    // Check if photo was taken late (after 2-minute window)
+                    const timeRemaining = this.getBerealTimeRemaining();
+                    const isLate = !timeRemaining || !timeRemaining.active;
+
+                    // Compress images to reduce storage size
+                    const compressedMain = this.compressImage(this.capturedMainPhoto);
+                    const compressedSelfie = this.compressImage(this.capturedSelfiePhoto);
+
+                    // Prepare data
+                    const photoData = {
+                        mainPhoto: compressedMain,
+                        selfiePhoto: compressedSelfie,
+                        caption: caption,
+                        timestamp: new Date().toISOString(),
+                        id: Date.now().toString(),
+                        late: isLate  // Flag if posted after 2-minute window
+                    };
+
+                    // Save to localStorage (works without backend/database)
+                    let savedPosts = JSON.parse(localStorage.getItem('yollr_posts') || '[]');
+                    savedPosts.unshift(photoData); // Add to beginning
+
+                    // Keep only last 10 posts to avoid storage limits (reduced from 20)
+                    if (savedPosts.length > 10) {
+                        savedPosts = savedPosts.slice(0, 10);
+                    }
+
+                    localStorage.setItem('yollr_posts', JSON.stringify(savedPosts));
+                    this.posts = savedPosts;
+
+                    console.log('Success: Photo saved locally', isLate ? '(LATE)' : '(ON TIME)');
+
+                    // Mark Yollr Now as captured for today
+                    this.markBerealCaptured(isLate);
+
+                    this.stopCameraStreams();
+
+                    // Show success toast with late flag
+                    const message = isLate
+                        ? '⏰ Late Yollr Now posted! Try to be faster tomorrow!'
+                        : '✅ Yollr Now posted on time! 📸';
+                    this.showToast(message);
+
+                    setTimeout(() => {
+                        this.navigateTo('moments-feed');
+                        this.loadMomentsFeed();
+                    }, 1000);
+                } catch (error) {
+                    console.error('Error saving photo:', error);
+
+                    // Check if it's a storage quota error
+                    if (error.name === 'QuotaExceededError' || error.code === 22) {
+                        this.showToast('❌ Storage full! Try deleting old moments.');
+
+                        // Offer to clear old moments
+                        if (confirm('Storage is full. Clear old moments to continue?')) {
+                            localStorage.removeItem('yollr_posts');
+                            this.sharePhoto(); // Retry
+                        }
+                    } else {
+                        this.showToast('❌ Failed to share moment. Please try again.');
+                    }
+                }
+            }
+
+            compressImage(base64Image, quality = 0.7) {
+                // If image is already small, return as-is
+                if (!base64Image || base64Image.length < 300000) {
+                    return base64Image;
+                }
+
+                try {
+                    // Simple compression: just reduce quality without resizing
+                    // This is synchronous and works with base64
+
+                    // Extract image format
+                    const matches = base64Image.match(/^data:image\/(\w+);base64,/);
+                    if (!matches) return base64Image;
+
+                    // If already JPEG with good compression, return as-is
+                    if (matches[1] === 'jpeg' && base64Image.length < 500000) {
+                        return base64Image;
+                    }
+
+                    // For larger images, create a canvas and re-encode with lower quality
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+
+                    // Note: This will only work if image is already loaded
+                    // For base64 data URLs, the image loads immediately
+                    img.src = base64Image;
+
+                    // Set canvas size to image size (no resizing for simplicity)
+                    canvas.width = img.width || 640;
+                    canvas.height = img.height || 480;
+
+                    // Draw and compress
+                    ctx.drawImage(img, 0, 0);
+
+                    // Return compressed JPEG (quality 0.7 = 70% quality)
+                    return canvas.toDataURL('image/jpeg', quality);
+                } catch (error) {
+                    console.error('Compression failed, using original:', error);
+                    return base64Image;
+                }
+            }
+
+            // Navigation System
+            navigateTo(screenId, direction = 'right') {
+                console.log(`Navigating to ${screenId}`);
+                
+                // Hide current screen
+                const currentEl = document.getElementById(this.currentScreen);
+                if (currentEl) {
+                    currentEl.classList.add('hidden');
+                }
+
+                // Show new screen with animation
+                const newEl = document.getElementById(screenId);
+                if (newEl) {
+                    newEl.classList.remove('hidden');
+                    newEl.classList.add(direction === 'right' ? 'slide-in-right' : 'slide-in-left');
+                    
+                    setTimeout(() => {
+                        newEl.classList.remove('slide-in-right', 'slide-in-left');
+                    }, 400);
+                }
+
+                // Update state
+                this.screenHistory.push(screenId);
+                this.currentScreen = screenId;
+                this.updateUI();
+            }
+
+            goBack() {
+                if (this.screenHistory.length > 1) {
+                    this.screenHistory.pop(); // Remove current
+                    const previousScreen = this.screenHistory[this.screenHistory.length - 1];
+                    
+                    // Hide current screen
+                    const currentEl = document.getElementById(this.currentScreen);
+                    if (currentEl) {
+                        currentEl.classList.add('hidden');
+                    }
+
+                    // Show previous screen
+                    const prevEl = document.getElementById(previousScreen);
+                    if (prevEl) {
+                        prevEl.classList.remove('hidden');
+                        prevEl.classList.add('slide-in-left');
+                        setTimeout(() => prevEl.classList.remove('slide-in-left'), 400);
+                    }
+
+                    this.currentScreen = previousScreen;
+                    this.updateUI();
+                }
+            }
+
+            updateUI() {
+                // Update header
+                const backBtn = document.getElementById('back-btn');
+                const headerTitle = document.getElementById('header-title');
+                const actionBtn = document.getElementById('action-btn');
+                
+                backBtn.disabled = this.screenHistory.length <= 1;
+                
+                const screenConfig = {
+                    'landing': { title: 'Yollr', action: '' },
+                    'poll-screen': { title: `${this.currentPoll + 1}/10`, action: 'Skip' },
+                    'results-screen': { title: 'Flames', action: 'Share' },
+                    'hint-screen': { title: 'Reveal', action: 'Skip' },
+                    'camera-screen': { title: 'Yollr Moment', action: '' },
+                    'sharing-screen': { title: 'Share Moment', action: '' }
+                };
+
+                const config = screenConfig[this.currentScreen] || { title: 'Yollr', action: '' };
+                headerTitle.textContent = config.title;
+                actionBtn.textContent = config.action;
+                actionBtn.style.display = config.action ? 'block' : 'none';
+
+                // Update bottom bar
+                this.updateBottomBar();
+            }
+
+            updateBottomBar() {
+                const bottomBar = document.getElementById('bottom-bar');
+                const actionBtn = document.getElementById('main-action-btn');
+
+                switch (this.currentScreen) {
+                    case 'landing':
+                        bottomBar.classList.add('hidden');
+                        break;
+                    case 'poll-screen':
+                        // Hide bottom bar since auto-advancing
+                        bottomBar.classList.add('hidden');
+                        break;
+                    case 'results-screen':
+                        bottomBar.classList.remove('hidden');
+                        actionBtn.textContent = '📸 Yollr Moments';
+                        actionBtn.disabled = false;
+                        actionBtn.onclick = () => this.openCamera();
+                        break;
+                    case 'camera-screen':
+                    case 'sharing-screen':
+                        bottomBar.classList.add('hidden');
+                        break;
+                        break;
+                    case 'hint-screen':
+                        bottomBar.classList.add('hidden');
+                        break;
+                    default:
+                        bottomBar.classList.add('hidden');
+                }
+            }
+
+            // Poll System
+            initializePolls() {
+                // GAS App Model: 4 questions per round (reduced from 10)
+                this.polls = [
+                    {
+                        question: "Who has the best smile?",
+                        emoji: "😊",
+                        flameText: "people who love your smile",
+                        options: ["Emma S.", "Jake M.", "Sophia K.", "Ryan T."]
+                    },
+                    {
+                        question: "Who's most likely to brighten your day?",
+                        emoji: "☀️",
+                        flameText: "people you brighten up",
+                        options: ["Alex P.", "Maya L.", "Chris W.", "Jordan K."]
+                    },
+                    {
+                        question: "Who's your biggest crush?",
+                        emoji: "💘",
+                        flameText: "secret admirers",
+                        options: ["Sam R.", "Taylor M.", "Casey J.", "Riley D."]
+                    },
+                    {
+                        question: "Who would you want as your study buddy?",
+                        emoji: "📚",
+                        flameText: "people who want to study with you",
+                        options: ["Avery C.", "Blake N.", "Cameron S.", "Drew F."]
+                    }
+                ];
+            }
+
+            startPolls() {
+                if (this.hasCompletedToday) {
+                    this.showToast("You've already voted today! Check your flames 🔥");
+                    this.navigateTo('results-screen');
+                    this.loadResults();
+                    return;
+                }
+
+                this.currentPoll = 0;
+                this.selectedAnswer = null;
+                this.userAnswers = [];
+                this.navigateTo('poll-screen');
+                this.displayCurrentPoll();
+            }
+
+            displayCurrentPoll() {
+                if (this.currentPoll >= this.polls.length) {
+                    this.completePollRound();
+                    return;
+                }
+
+                const poll = this.polls[this.currentPoll];
+                
+                // Update question
+                document.getElementById('poll-question').textContent = poll.question;
+                document.getElementById('poll-counter').textContent = 
+                    `Question ${this.currentPoll + 1} of ${this.polls.length}`;
+                
+                // Update progress
+                const progress = ((this.currentPoll + 1) / this.polls.length) * 100;
+                document.getElementById('poll-progress-fill').style.width = progress + '%';
+                
+                // Update options
+                const optionsContainer = document.getElementById('poll-options');
+                optionsContainer.innerHTML = '';
+                
+                poll.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.className = 'poll-option';
+                    button.onclick = () => this.selectOption(button, option, index);
+                    
+                    const initials = option.split(' ').map(n => n[0]).join('');
+                    button.innerHTML = `
+                        <div class="option-avatar">${initials}</div>
+                        <div>${option}</div>
+                    `;
+                    
+                    optionsContainer.appendChild(button);
+                });
+
+                // Reset selection
+                this.selectedAnswer = null;
+                this.updateUI();
+            }
+
+            selectOption(button, option, index) {
+                // Clear previous selections
+                document.querySelectorAll('.poll-option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+
+                // Select current option
+                button.classList.add('selected');
+                this.selectedAnswer = { option, index };
+
+                // Haptic feedback
+                if (navigator.vibrate) {
+                    navigator.vibrate(50);
+                }
+
+                this.updateUI();
+
+                // Auto-advance to next poll after brief delay (frictionless)
+                setTimeout(() => {
+                    this.nextPoll();
+                }, 600);
+            }
+
+            nextPoll() {
+                if (!this.selectedAnswer) {
+                    this.showToast("Please select an answer first!");
+                    return;
+                }
+
+                // Save answer
+                this.userAnswers.push(this.selectedAnswer);
+                
+                // Move to next poll
+                this.currentPoll++;
+                this.selectedAnswer = null;
+                
+                if (this.currentPoll >= this.polls.length) {
+                    this.completePollRound();
+                } else {
+                    this.displayCurrentPoll();
+                }
+            }
+
+            skipPoll() {
+                this.currentPoll++;
+                this.selectedAnswer = null;
+                
+                if (this.currentPoll >= this.polls.length) {
+                    this.completePollRound();
+                } else {
+                    this.displayCurrentPoll();
+                }
+            }
+
+            completePollRound() {
+                // Save poll completion time (for hourly cooldown)
+                const now = Date.now();
+                localStorage.setItem('yollr_last_poll_time', now.toString());
+                this.hasCompletedToday = true;
+
+                // Generate flames
+                this.generateFlames();
+
+                // Show celebration
+                this.createConfetti();
+                this.showToast("🎉 Voting complete! Come back in 1 hour for more!");
+
+                // Navigate to results
+                setTimeout(() => {
+                    this.navigateTo('results-screen');
+                    this.loadResults();
+                }, 2000);
+            }
+
+            generateFlames() {
+                // ✅ FIXED: Use actual poll questions instead of hardcoded ones!
+                // This creates flames that match what users actually voted on
+                const flameQuestions = this.polls.map(poll => ({
+                    question: poll.flameText, // "people who love your smile"
+                    emoji: poll.emoji,
+                    originalQuestion: poll.question // Keep reference to original poll question
+                }));
+
+                this.userFlames = flameQuestions.map(flame => ({
+                    ...flame,
+                    count: Math.floor(Math.random() * 8) + 1, // 1-8 votes (demo data)
+                    time: "Just now",
+                    id: Date.now() + Math.random(),
+                    voters: this.generateVoters()
+                }));
+
+                this.saveFlames();
+            }
+
+            generateVoters() {
+                const voters = [
+                    { name: "Someone in your math class", hint: "J • Class of 2025" },
+                    { name: "A friend from lunch", hint: "M • Class of 2024" },
+                    { name: "That person who sits behind you", hint: "A • Class of 2025" },
+                    { name: "Someone from your group project", hint: "S • Class of 2026" }
+                ];
+                
+                return voters.slice(0, Math.floor(Math.random() * 3) + 1);
+            }
+
+            // Results System
+            loadResults() {
+                const flamesList = document.getElementById('flames-list');
+                const subtitle = document.getElementById('results-subtitle');
+
+                // ✅ FIXED: Regenerate flames if missing but user has completed voting
+                if (this.userFlames.length === 0 && this.hasCompletedToday) {
+                    console.log('🔥 Regenerating flames (user completed but flames missing)');
+                    this.generateFlames();
+                }
+
+                if (this.userFlames.length === 0) {
+                    flamesList.innerHTML = `
+                        <div style="text-align: center; padding: 3rem 1rem; opacity: 0.7;">
+                            <div style="font-size: 2rem; margin-bottom: 1rem;">🔥</div>
+                            <div>Complete voting to see your flames!</div>
+                        </div>
+                    `;
+                    subtitle.textContent = "Vote to see who's talking about you";
+                    return;
+                }
+
+                const totalFlames = this.userFlames.reduce((sum, flame) => sum + flame.count, 0);
+
+                // Add reveal status to subtitle
+                const trialStatus = this.checkTrialStatus();
+                const revealStats = this.getRevealStats();
+
+                let statusText = '';
+                if (trialStatus.status === 'trial') {
+                    statusText = ` • ✅ Trial (${trialStatus.daysLeft}d left)`;
+                } else if (trialStatus.status === 'premium') {
+                    statusText = ' • 💎 Premium';
+                } else if (revealStats.canRevealFree) {
+                    statusText = ` • ${revealStats.freeRevealsLeft} free reveal${revealStats.freeRevealsLeft > 1 ? 's' : ''} left`;
+                } else {
+                    statusText = ' • 🔒 0 reveals left';
+                }
+
+                subtitle.textContent = `You've got ${totalFlames} flames today! 🔥${statusText}`;
+
+                flamesList.innerHTML = '';
+                
+                this.userFlames.forEach((flame, index) => {
+                    const flameCard = document.createElement('div');
+                    flameCard.className = 'flame-card bounce';
+                    flameCard.style.animationDelay = `${index * 0.1}s`;
+                    flameCard.onclick = () => this.showHint(flame);
+                    
+                    flameCard.innerHTML = `
+                        <div class="flame-emoji">${flame.emoji}</div>
+                        <div class="flame-content">
+                            <div class="flame-question">"${flame.question}"</div>
+                            <div class="flame-meta">${flame.time} • Tap to reveal</div>
+                        </div>
+                        <div class="flame-count">${flame.count}</div>
+                        <button class="hint-btn" onclick="event.stopPropagation(); app.showHint(flame);">
+                            💎 Hint
+                        </button>
+                    `;
+                    
+                    flamesList.appendChild(flameCard);
+                });
+            }
+
+            showHint(flame) {
+                this.currentFlame = flame;
+                this.navigateTo('hint-screen');
+
+                // Update hint description
+                document.getElementById('hint-description').textContent =
+                    `Someone thinks you have "${flame.question.toLowerCase()}" - tap to reveal who!`;
+
+                // Update hint screen based on trial status
+                this.updateHintScreen();
+            }
+
+            updateHintScreen() {
+                const trialStatus = this.checkTrialStatus();
+                const revealStats = this.getRevealStats();
+                const premiumCard = document.querySelector('.premium-card');
+                const hintIcon = document.querySelector('.hint-icon');
+
+                // Check if user can reveal
+                if (trialStatus.status === 'trial' || trialStatus.status === 'premium') {
+                    // Has access - hide premium card, show reveal prompt
+                    premiumCard.style.display = 'none';
+
+                    // Update description
+                    if (trialStatus.status === 'trial') {
+                        document.getElementById('hint-description').textContent =
+                            `Trial active (${trialStatus.daysLeft} day${trialStatus.daysLeft > 1 ? 's' : ''} left) - Tap to reveal!`;
+                    } else {
+                        document.getElementById('hint-description').textContent =
+                            'Premium active - Tap to reveal who voted!';
+                    }
+                } else if (revealStats.canRevealFree) {
+                    // Free user with reveals left
+                    premiumCard.style.display = 'none';
+                    document.getElementById('hint-description').textContent =
+                        `${revealStats.freeRevealsLeft} free reveal${revealStats.freeRevealsLeft > 1 ? 's' : ''} left today! Tap to use.`;
+                } else {
+                    // Show premium card
+                    premiumCard.style.display = 'block';
+
+                    // Update premium card messaging
+                    const premiumTitle = document.querySelector('.premium-title');
+                    if (revealStats.freeRevealsUsed > 0) {
+                        premiumTitle.textContent = `🔥 Out of Free Reveals!`;
+                        document.getElementById('hint-description').textContent =
+                            `You used all ${revealStats.freeRevealsUsed} free reveals today. Upgrade for unlimited!`;
+                    } else {
+                        premiumTitle.textContent = `💎 Get Full Access`;
+                    }
+                }
+            }
+
+            getRevealStats() {
+                const stats = JSON.parse(localStorage.getItem('yollr_reveal_stats') || '{}');
+                const today = new Date().toDateString();
+
+                // Reset if different day
+                if (stats.date !== today) {
+                    stats.date = today;
+                    stats.revealsUsed = 0;
+                }
+
+                const FREE_REVEALS_PER_DAY = 2; // FOMO: Only 2 free reveals per day
+                const freeRevealsLeft = Math.max(0, FREE_REVEALS_PER_DAY - (stats.revealsUsed || 0));
+
+                return {
+                    revealsUsed: stats.revealsUsed || 0,
+                    freeRevealsUsed: stats.revealsUsed || 0,
+                    freeRevealsLeft,
+                    canRevealFree: freeRevealsLeft > 0,
+                    maxFreeReveals: FREE_REVEALS_PER_DAY
+                };
+            }
+
+            incrementRevealUsage() {
+                const stats = JSON.parse(localStorage.getItem('yollr_reveal_stats') || '{}');
+                const today = new Date().toDateString();
+
+                if (stats.date !== today) {
+                    stats.date = today;
+                    stats.revealsUsed = 1;
+                } else {
+                    stats.revealsUsed = (stats.revealsUsed || 0) + 1;
+                }
+
+                localStorage.setItem('yollr_reveal_stats', JSON.stringify(stats));
+            }
+
+            // Moments Feed System
+            loadMomentsFeed() {
+                const momentsGrid = document.getElementById('moments-grid');
+                const subtitle = document.getElementById('feed-subtitle');
+
+                // Load posts from localStorage
+                const savedPosts = JSON.parse(localStorage.getItem('yollr_posts') || '[]');
+                this.posts = savedPosts;
+
+                if (this.posts.length === 0) {
+                    momentsGrid.innerHTML = `
+                        <div class="empty-moments">
+                            <div class="empty-moments-icon">📸</div>
+                            <div class="empty-moments-text">No moments yet!</div>
+                            <div style="margin-bottom: 1rem; opacity: 0.8;">Share your first Yollr moment</div>
+                            <button class="empty-moments-btn" onclick="app.startCamera()">
+                                Take Your First Moment
+                            </button>
+                        </div>
+                    `;
+                    subtitle.textContent = "Share authentic moments with your campus";
+                    return;
+                }
+
+                subtitle.textContent = `${this.posts.length} moment${this.posts.length > 1 ? 's' : ''} shared`;
+
+                momentsGrid.innerHTML = '';
+
+                this.posts.forEach((post, index) => {
+                    const momentCard = document.createElement('div');
+                    momentCard.className = 'moment-card bounce';
+                    momentCard.style.animationDelay = `${index * 0.05}s`;
+                    momentCard.onclick = () => this.viewMoment(post);
+
+                    // Format timestamp
+                    const timeAgo = this.formatTimeAgo(post.timestamp);
+
+                    momentCard.innerHTML = `
+                        <img src="${post.mainPhoto}" alt="Moment" class="moment-photo">
+                        ${post.late ? '<div class="late-badge">⏰ LATE</div>' : ''}
+                        <div class="moment-info">
+                            <div class="moment-caption">${post.caption || 'No caption'}</div>
+                            <div class="moment-meta">
+                                <span class="moment-time">${timeAgo}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    momentsGrid.appendChild(momentCard);
+                });
+            }
+
+            formatTimeAgo(timestamp) {
+                const now = new Date();
+                const posted = new Date(timestamp);
+                const diffMs = now - posted;
+                const diffMins = Math.floor(diffMs / 60000);
+                const diffHours = Math.floor(diffMs / 3600000);
+                const diffDays = Math.floor(diffMs / 86400000);
+
+                if (diffMins < 1) return 'Just now';
+                if (diffMins < 60) return `${diffMins}m ago`;
+                if (diffHours < 24) return `${diffHours}h ago`;
+                return `${diffDays}d ago`;
+            }
+
+            viewMoment(post) {
+                // Create fullscreen moment view
+                const modal = document.createElement('div');
+                modal.className = 'moment-modal';
+                modal.innerHTML = `
+                    <div class="moment-modal-content">
+                        <button class="moment-close" onclick="this.parentElement.parentElement.remove()">×</button>
+
+                        <div class="moment-photos">
+                            <img src="${post.mainPhoto}" alt="Main" class="moment-main-photo">
+                            <img src="${post.selfiePhoto}" alt="Selfie" class="moment-selfie-photo">
+                        </div>
+
+                        <div class="moment-details">
+                            <div class="moment-caption-full">${post.caption || 'No caption'}</div>
+                            <div class="moment-timestamp">${this.formatTimeAgo(post.timestamp)}</div>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                // Fade in
+                setTimeout(() => modal.classList.add('show'), 10);
+
+                // Close on background click
+                modal.onclick = (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                        setTimeout(() => modal.remove(), 300);
+                    }
+                };
+            }
+
+            revealHint() {
+                console.log('🎁 revealHint() called!');
+
+                if (!this.currentFlame) {
+                    console.log('❌ No currentFlame set');
+                    return;
+                }
+
+                console.log('✅ Current flame:', this.currentFlame);
+                const trialStatus = this.checkTrialStatus();
+                const revealStats = this.getRevealStats();
+                console.log('📊 Trial status:', trialStatus);
+                console.log('📊 Reveal stats:', revealStats);
+
+                // Priority 1: Check if premium or trial
+                if (trialStatus.status === 'trial' || trialStatus.status === 'premium') {
+                    this.performReveal(trialStatus);
+                    return;
+                }
+
+                // Priority 2: Check if has free reveals left
+                if (revealStats.canRevealFree) {
+                    // Use free reveal
+                    this.incrementRevealUsage();
+                    const newStats = this.getRevealStats();
+
+                    this.showToast(`🎁 Free reveal used! ${newStats.freeRevealsLeft} left today`);
+
+                    setTimeout(() => {
+                        this.performReveal({ status: 'free', revealsLeft: newStats.freeRevealsLeft });
+                    }, 1000);
+                    return;
+                }
+
+                // Priority 3: Out of free reveals - prompt upgrade
+                const hintIcon = document.querySelector('.hint-icon');
+
+                // Add shake animation
+                hintIcon.classList.add('shake');
+                setTimeout(() => hintIcon.classList.remove('shake'), 500);
+
+                // Show FOMO message
+                this.showToast(`🔥 Out of free reveals! Start trial for unlimited access`);
+
+                // Pulse premium button
+                const premiumBtn = document.querySelector('.premium-btn');
+                if (premiumBtn) {
+                    premiumBtn.style.transform = 'scale(1.05)';
+                    setTimeout(() => premiumBtn.style.transform = '', 200);
+                }
+            }
+
+            performReveal(accessStatus) {
+                if (!this.currentFlame || this.currentFlame.voters.length === 0) {
+                    this.showToast("No voters to reveal!");
+                    return;
+                }
+
+                const voter = this.currentFlame.voters[0];
+
+                // Show access status
+                if (accessStatus.status === 'trial') {
+                    this.showToast(`⏰ Trial: ${accessStatus.daysLeft} day${accessStatus.daysLeft > 1 ? 's' : ''} left`);
+                } else if (accessStatus.status === 'free') {
+                    if (accessStatus.revealsLeft === 0) {
+                        this.showToast(`⚠️ That was your last free reveal today!`);
+                    }
+                } else if (accessStatus.status === 'premium') {
+                    this.showToast(`💎 Premium: Unlimited reveals`);
+                }
+
+                // Reveal hint only (NEVER show name - maintain anonymity!)
+                setTimeout(() => {
+                    this.showToast(`💡 Hint: ${voter.hint}`);
+
+                    // If free user on last reveal, show upgrade prompt after reveal
+                    if (accessStatus.status === 'free' && accessStatus.revealsLeft === 0) {
+                        setTimeout(() => {
+                            this.showToast(`🔥 Start trial for unlimited reveals!`);
+                        }, 3000);
+                    }
+                }, 1500);
+            }
+
+            upgradeToPremium() {
+                // Start 3-day free trial
+                const trialData = {
+                    startDate: new Date().toISOString(),
+                    expiryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), // 3 days from now
+                    isActive: true,
+                    isPaid: false
+                };
+
+                localStorage.setItem('yollr_trial', JSON.stringify(trialData));
+
+                this.showToast("🎉 3-Day Free Trial Started! You can now see who voted!");
+
+                // Hide premium screen and reveal voter
+                setTimeout(() => {
+                    this.navigateTo('results-screen');
+
+                    if (this.currentFlame && this.currentFlame.voters.length > 0) {
+                        const voter = this.currentFlame.voters[0];
+                        this.showToast(`💡 Hint: ${voter.hint}`);
+                    }
+                }, 1500);
+            }
+
+            skipUpgrade() {
+                this.goBack();
+            }
+
+            // Trial/Payment Management
+            checkTrialStatus() {
+                const trialData = localStorage.getItem('yollr_trial');
+
+                if (!trialData) {
+                    return { status: 'none', message: 'No trial started' };
+                }
+
+                const trial = JSON.parse(trialData);
+
+                // Check if user has paid for premium
+                if (trial.isPaid) {
+                    return { status: 'premium', message: 'Premium active' };
+                }
+
+                // Check if trial is still active
+                const now = new Date();
+                const expiryDate = new Date(trial.expiryDate);
+
+                if (now < expiryDate && trial.isActive) {
+                    const daysLeft = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+                    return {
+                        status: 'trial',
+                        message: `Trial active - ${daysLeft} day${daysLeft > 1 ? 's' : ''} left`,
+                        daysLeft
+                    };
+                }
+
+                // Trial expired
+                return { status: 'expired', message: 'Trial expired - upgrade to continue' };
+            }
+
+            canRevealVoter() {
+                const status = this.checkTrialStatus();
+                return status.status === 'trial' || status.status === 'premium';
+            }
+
+            showPaymentRequired() {
+                // Create payment required modal
+                const modal = document.createElement('div');
+                modal.className = 'payment-modal';
+                modal.innerHTML = `
+                    <div class="payment-content">
+                        <div class="payment-header">
+                            <h2>⏰ Trial Expired</h2>
+                            <p>Your 3-day free trial has ended</p>
+                        </div>
+
+                        <div class="payment-features">
+                            <div class="feature-item">
+                                <span class="feature-icon">💡</span>
+                                <span>Unlimited hint reveals</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">📸</span>
+                                <span>Unlimited Yollr moments</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🔥</span>
+                                <span>See all your flames</span>
+                            </div>
+                        </div>
+
+                        <div class="payment-price">
+                            <h3>$4.99/month</h3>
+                            <p>Cancel anytime</p>
+                        </div>
+
+                        <button class="payment-btn-primary" onclick="app.processPremiumPayment()">
+                            Subscribe Now
+                        </button>
+
+                        <button class="payment-btn-secondary" onclick="app.closePaymentModal()">
+                            Maybe Later
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                // Fade in animation
+                setTimeout(() => modal.classList.add('show'), 10);
+            }
+
+            processPremiumPayment() {
+                // In production, integrate with payment processor (Stripe, PayPal, etc.)
+                // For prototype, simulate payment
+
+                this.showToast("💳 Processing payment...");
+
+                setTimeout(() => {
+                    // Update trial data to paid status
+                    const trialData = JSON.parse(localStorage.getItem('yollr_trial') || '{}');
+                    trialData.isPaid = true;
+                    trialData.paymentDate = new Date().toISOString();
+
+                    localStorage.setItem('yollr_trial', JSON.stringify(trialData));
+
+                    this.closePaymentModal();
+                    this.showToast("🎉 Welcome to Premium! All features unlocked!");
+
+                    // Reveal hint after payment
+                    setTimeout(() => {
+                        if (this.currentFlame && this.currentFlame.voters.length > 0) {
+                            const voter = this.currentFlame.voters[0];
+                            this.showToast(`💡 Hint: ${voter.hint}`);
+                        }
+                    }, 1500);
+                }, 2000);
+            }
+
+            closePaymentModal() {
+                const modal = document.querySelector('.payment-modal');
+                if (modal) {
+                    modal.classList.remove('show');
+                    setTimeout(() => modal.remove(), 300);
+                }
+            }
+
+            // Storage
+            loadFlames() {
+                const stored = localStorage.getItem('gas_flames');
+                return stored ? JSON.parse(stored) : [];
+            }
+
+            saveFlames() {
+                localStorage.setItem('gas_flames', JSON.stringify(this.userFlames));
+            }
+
+            // Poll Schedule System (GAS App Model)
+            // First poll: 7:30 AM, After-school: 3-11 PM hourly
+            isPollAvailableNow() {
+                const now = new Date();
+                const hour = now.getHours();
+                const minutes = now.getMinutes();
+
+                // Morning poll: 7:30 AM - 7:59 AM
+                if (hour === 7 && minutes >= 30) return true;
+
+                // After-school polls: 3:00 PM - 11:59 PM (every hour)
+                if (hour >= 15 && hour <= 23) return true;
+
+                return false;
+            }
+
+            getNextScheduledPollTime() {
+                const now = new Date();
+                const hour = now.getHours();
+                const nextPoll = new Date(now);
+
+                // Before 7:30 AM → Next poll at 7:30 AM today
+                if (hour < 7 || (hour === 7 && now.getMinutes() < 30)) {
+                    nextPoll.setHours(7, 30, 0, 0);
+                    return nextPoll;
+                }
+
+                // Between 7:30 AM - 3:00 PM → Next poll at 3:00 PM today
+                if (hour < 15) {
+                    nextPoll.setHours(15, 0, 0, 0);
+                    return nextPoll;
+                }
+
+                // After 11:00 PM → Next poll at 7:30 AM tomorrow
+                if (hour >= 23) {
+                    nextPoll.setDate(nextPoll.getDate() + 1);
+                    nextPoll.setHours(7, 30, 0, 0);
+                    return nextPoll;
+                }
+
+                // During 3-11 PM → Next poll is next hour
+                nextPoll.setHours(hour + 1, 0, 0, 0);
+                return nextPoll;
+            }
+
+            // Poll Cooldown System (GAS App Model: Hourly polls)
+            checkCompletedToday() {
+                // First check: Is it even poll time?
+                if (!this.isPollAvailableNow()) {
+                    return true; // Treat as "completed" if outside poll hours
+                }
+
+                // Check if user can vote now (hourly cooldown)
+                const lastPollTime = localStorage.getItem('yollr_last_poll_time');
+                if (!lastPollTime) return false;
+
+                const lastPoll = new Date(parseInt(lastPollTime));
+                const now = new Date();
+                const hoursSince = (now - lastPoll) / (1000 * 60 * 60);
+
+                // Can vote again after 1 hour
+                return hoursSince < 1;
+            }
+
+            getNextPollTime() {
+                const lastPollTime = localStorage.getItem('yollr_last_poll_time');
+
+                // If never voted, show next scheduled time
+                if (!lastPollTime) {
+                    return this.getNextScheduledPollTime();
+                }
+
+                const lastPoll = new Date(parseInt(lastPollTime));
+                const cooldownEnd = new Date(lastPoll.getTime() + (60 * 60 * 1000)); // +1 hour
+                const nextScheduled = this.getNextScheduledPollTime();
+
+                // Return whichever is later: cooldown or next scheduled time
+                return cooldownEnd > nextScheduled ? cooldownEnd : nextScheduled;
+            }
+
+            getTimeUntilNextPoll() {
+                const nextPoll = this.getNextPollTime();
+                if (!nextPoll) return null;
+
+                const now = new Date();
+                const msUntilNext = nextPoll - now;
+
+                if (msUntilNext <= 0) return null;
+
+                const minutes = Math.floor(msUntilNext / (1000 * 60));
+                const seconds = Math.floor((msUntilNext % (1000 * 60)) / 1000);
+
+                return { minutes, seconds, total: msUntilNext };
+            }
+
+            // ===== YOLLRNOW DAILY TIMER SYSTEM (Independent from Voting Polls) =====
+
+            initializeBerealTimer() {
+                // Generate random daily time if not set
+                this.ensureDailyBerealTime();
+
+                // Start countdown interval
+                this.yollrnowInterval = setInterval(() => {
+                    this.updateBerealDisplay();
+                }, 1000);
+
+                // Update immediately
+                this.updateBerealDisplay();
+            }
+
+            ensureDailyBerealTime() {
+                const today = new Date().toDateString();
+                const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+
+                // If different day, generate new random time
+                if (storedData.date !== today) {
+                    const randomTime = this.generateRandomBerealTime();
+                    localStorage.setItem('yollr_yollrnow_time', JSON.stringify({
+                        date: today,
+                        time: randomTime,
+                        notified: false
+                    }));
+                }
+            }
+
+            generateRandomBerealTime() {
+                // Random time between 8 AM and 11 PM (school hours + evening)
+                const minHour = 8; // 8 AM
+                const maxHour = 23; // 11 PM
+
+                const randomHour = Math.floor(Math.random() * (maxHour - minHour + 1)) + minHour;
+                const randomMinute = Math.floor(Math.random() * 60);
+
+                const today = new Date();
+                today.setHours(randomHour, randomMinute, 0, 0);
+
+                return today.getTime();
+            }
+
+            checkBerealWindow() {
+                const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+                if (!storedData.time) return false;
+
+                const now = Date.now();
+                const yollrnowTime = storedData.time;
+                const windowEnd = yollrnowTime + (2 * 60 * 1000); // 2-minute window
+
+                return now >= yollrnowTime && now < windowEnd;
+            }
+
+            checkBerealCaptured() {
+                const today = new Date().toDateString();
+                const captureData = JSON.parse(localStorage.getItem('yollr_yollrnow_captured') || '{}');
+
+                return captureData.date === today && captureData.captured === true;
+            }
+
+            getBerealTimeRemaining() {
+                const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+                if (!storedData.time) return null;
+
+                const now = Date.now();
+                const yollrnowTime = storedData.time;
+                const windowEnd = yollrnowTime + (2 * 60 * 1000); // 2-minute window
+
+                // If window active, show time until window closes
+                if (now >= yollrnowTime && now < windowEnd) {
+                    const remaining = windowEnd - now;
+                    return {
+                        active: true,
+                        seconds: Math.floor(remaining / 1000),
+                        minutes: Math.floor(remaining / (1000 * 60)),
+                        totalMs: remaining
+                    };
+                }
+
+                // If before window, show time until window opens
+                if (now < yollrnowTime) {
+                    const remaining = yollrnowTime - now;
+                    return {
+                        active: false,
+                        seconds: Math.floor(remaining / 1000),
+                        minutes: Math.floor(remaining / (1000 * 60)),
+                        hours: Math.floor(remaining / (1000 * 60 * 60)),
+                        totalMs: remaining
+                    };
+                }
+
+                // Window closed, already missed
+                return {
+                    active: false,
+                    missed: true
+                };
+            }
+
+            updateBerealDisplay() {
+                const cameraBtn = document.querySelectorAll('.nav-btn')[2]; // Camera button
+                const yollrnowDisplay = document.getElementById('yollrnow-display');
+                const yollrnowTimer = document.getElementById('yollrnow-timer');
+
+                const timeRemaining = this.getBerealTimeRemaining();
+                const captured = this.checkBerealCaptured();
+
+                // Update camera button based on state
+                if (cameraBtn) {
+                    if (captured) {
+                        // Already captured today
+                        cameraBtn.querySelector('.nav-label').textContent = 'Captured ✅';
+                        cameraBtn.style.opacity = '0.6';
+                    } else if (timeRemaining && timeRemaining.active) {
+                        // 2-minute window active!
+                        const mins = Math.floor(timeRemaining.seconds / 60);
+                        const secs = timeRemaining.seconds % 60;
+                        cameraBtn.querySelector('.nav-label').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+                        cameraBtn.style.opacity = '1';
+                        cameraBtn.style.animation = 'pulse 1s infinite';
+
+                        // Show notification on first detection
+                        const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+                        if (!storedData.notified) {
+                            this.showToast('📸 Time to Yollr Now! You have 2 minutes!');
+                            storedData.notified = true;
+                            localStorage.setItem('yollr_yollrnow_time', JSON.stringify(storedData));
+                        }
+                    } else if (timeRemaining && timeRemaining.missed) {
+                        // Missed today's window
+                        cameraBtn.querySelector('.nav-label').textContent = 'Missed 😢';
+                        cameraBtn.style.opacity = '0.5';
+                    } else if (timeRemaining && !timeRemaining.active) {
+                        // Waiting for window to open
+                        cameraBtn.querySelector('.nav-label').textContent = 'Camera';
+                        cameraBtn.style.opacity = '0.7';
+                        cameraBtn.style.animation = 'none';
+                    } else {
+                        // Default state
+                        cameraBtn.querySelector('.nav-label').textContent = 'Camera';
+                        cameraBtn.style.opacity = '1';
+                    }
+                }
+
+                // Update landing screen Yollr Now URGENT display
+                // CLEAN UX: Only show during active 2-minute window!
+                const urgentDisplay = document.getElementById('yollrnow-urgent');
+                const urgentTimer = document.getElementById('urgent-timer');
+
+                if (urgentDisplay && urgentTimer) {
+                    if (timeRemaining && timeRemaining.active && !captured) {
+                        // 2-minute window ACTIVE - show urgent card!
+                        urgentDisplay.classList.remove('hidden');
+                        const mins = Math.floor(timeRemaining.seconds / 60);
+                        const secs = timeRemaining.seconds % 60;
+                        urgentTimer.textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+                    } else {
+                        // Not active - hide completely
+                        urgentDisplay.classList.add('hidden');
+                    }
+                }
+            }
+
+            startCamera() {
+                // CONSISTENT WITH POLL PATTERN: Check if user can access camera
+                const timeRemaining = this.getBerealTimeRemaining();
+                const captured = this.checkBerealCaptured();
+
+                // Already captured today
+                if (captured) {
+                    this.showToast('📸 You already posted your Yollr Moment today!');
+                    return;
+                }
+
+                // Not in active 2-minute window - show when it opens (like polls)
+                if (!timeRemaining || !timeRemaining.active) {
+                    const storedData = JSON.parse(localStorage.getItem('yollr_yollrnow_time') || '{}');
+                    if (storedData.time) {
+                        const yollrnowTime = new Date(storedData.time);
+                        const hours = yollrnowTime.getHours();
+                        const minutes = yollrnowTime.getMinutes();
+                        const timeStr = `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+
+                        this.showToast(`📸 Yollr Moment opens at ${timeStr}`);
+                    } else {
+                        this.showToast('⏰ Wait for the daily Yollr Moment notification!');
+                    }
+                    return;
+                }
+
+                // Window is active - open camera!
+                this.navigateTo('camera-screen');
+
+                // Set up camera capture button click handler
+                const captureBtn = document.getElementById('capture-btn');
+                if (captureBtn) {
+                    captureBtn.onclick = () => this.capturePhotos();
+                    captureBtn.style.cursor = 'pointer';
+                }
+
+                // Start camera with environment (back) camera
+                this.initializeCamera();
+            }
+
+            async initializeCamera() {
+                try {
+                    // Request back camera (environment)
+                    const backConstraints = {
+                        video: {
+                            facingMode: { exact: "environment" },
+                            width: { ideal: 1280, max: 1920 },
+                            height: { ideal: 720, max: 1080 }
+                        },
+                        audio: false
+                    };
+
+                    try {
+                        this.mainStream = await navigator.mediaDevices.getUserMedia(backConstraints);
+                    } catch (backError) {
+                        console.warn('Exact back camera failed, trying fallback:', backError);
+                        const fallbackBack = {
+                            video: {
+                                facingMode: "environment",
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            },
+                            audio: false
+                        };
+                        this.mainStream = await navigator.mediaDevices.getUserMedia(fallbackBack);
+                    }
+
+                    const mainVideo = document.getElementById('main-camera');
+                    mainVideo.srcObject = this.mainStream;
+
+                    this.cameraActive = true;
+                    this.showToast('📸 Camera ready - Take both photos!');
+
+                } catch (error) {
+                    console.error('Camera error:', error);
+
+                    // Show helpful error message based on error type
+                    let errorMsg = '❌ Camera access denied';
+                    if (error.name === 'NotAllowedError') {
+                        errorMsg = '📷 Please allow camera access in your browser settings';
+                    } else if (error.name === 'NotFoundError') {
+                        errorMsg = '📷 No camera found on this device';
+                    } else if (error.name === 'NotReadableError') {
+                        errorMsg = '📷 Camera is being used by another app';
+                    }
+
+                    this.showToast(errorMsg);
+
+                    // Hide instructions if camera fails
+                    const instructions = document.getElementById('camera-instructions');
+                    if (instructions) instructions.style.display = 'none';
+                }
+            }
+
+            markBerealCaptured(isLate = false) {
+                const today = new Date().toDateString();
+                localStorage.setItem('yollr_yollrnow_captured', JSON.stringify({
+                    date: today,
+                    captured: true,
+                    late: isLate,
+                    timestamp: Date.now()
+                }));
+
+                this.yollrnowCaptured = true;
+                this.updateBerealDisplay();
+            }
+
+            // Utilities
+            showToast(message) {
+                // Remove existing toasts
+                document.querySelectorAll('.toast').forEach(toast => toast.remove());
+                
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.textContent = message;
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.style.transform = 'translate(-50%, -50%) scale(0)';
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+
+            createConfetti() {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                document.body.appendChild(confetti);
+                
+                const colors = ['#FF6B9D', '#C44569', '#4ECDC4', '#44A08D', '#FFD700', '#FFA500'];
+                
+                for (let i = 0; i < 80; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'confetti-piece';
+                    piece.style.left = Math.random() * 100 + 'vw';
+                    piece.style.animationDelay = Math.random() * 3 + 's';
+                    piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.appendChild(piece);
+                }
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 4000);
+            }
+        }
+
+        // Initialize app
+        const app = new GASApp();
+
+        // Global navigation functions
+        function goBack() {
+            app.goBack();
+        }
+
+        function headerAction() {
+            switch (app.currentScreen) {
+                case 'poll-screen':
+                    app.skipPoll();
+                    break;
+                case 'results-screen':
+                    app.showToast("Share feature coming soon! 📱");
+                    break;
+                case 'hint-screen':
+                    app.skipUpgrade();
+                    break;
+            }
+        }
+
+        function mainAction() {
+            switch (app.currentScreen) {
+                case 'poll-screen':
+                    app.nextPoll();
+                    break;
+                case 'results-screen':
+                    if (!app.hasCompletedToday) {
+                        app.startPolls();
+                    } else {
+                        app.showToast("Come back tomorrow for new polls! 🔥");
+                    }
+                    break;
+            }
+        }
+
+        // Landing page functions
+        // Cooldown Timer Update (runs every second)
+        let cooldownInterval = null;
+
+        function updateCooldownDisplay() {
+            // CLEAN UX: No persistent timers on landing!
+            // Only show contextual messages when user taps button
+            const startBtn = document.getElementById('start-btn');
+            if (!app || !startBtn) return;
+
+            const isPollTime = app.isPollAvailableNow();
+            const hasCompleted = app.hasCompletedToday;
+
+            // Always enable button - show message on tap if restricted
+            startBtn.disabled = false;
+            startBtn.textContent = 'Let\'s see 👀';
+        }
+
+        function startCooldownTimer() {
+            // Initial update
+            updateCooldownDisplay();
+
+            // Update every second
+            if (cooldownInterval) clearInterval(cooldownInterval);
+            cooldownInterval = setInterval(updateCooldownDisplay, 1000);
+        }
+
+        function startApp() {
+            // Check if on cooldown
+            if (app.hasCompletedToday) {
+                const timeRemaining = app.getTimeUntilNextPoll();
+                if (timeRemaining && timeRemaining.total > 0) {
+                    const nextPollTime = app.getNextPollTime();
+                    const hours = nextPollTime.getHours();
+                    const minutes = nextPollTime.getMinutes();
+                    const timeStr = `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+
+                    app.showToast(`⏰ Next poll at ${timeStr}`);
+                }
+                return;
+            }
+
+            app.startPolls();
+        }
+
+        // Hint screen functions
+        function revealHint() {
+            app.revealHint();
+        }
+
+        function upgradeToPremium() {
+            app.upgradeToPremium();
+        }
+
+        function skipUpgrade() {
+            app.skipUpgrade();
+        }
+
+        // Initialize app on load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('GAS App initialized');
+
+            // Start cooldown timer (updates every second)
+            startCooldownTimer();
+
+            // Check if returning user
+            const hasVisited = localStorage.getItem('gas_visited');
+            
+            if (hasVisited) {
+                if (app.hasCompletedToday && app.userFlames.length > 0) {
+                    // User has completed voting, show results
+                    setTimeout(() => {
+                        app.navigateTo('results-screen');
+                        app.loadResults();
+                        app.showToast("Welcome back! Check out your flames 🔥");
+                    }, 1500);
+                } else if (!app.hasCompletedToday) {
+                    // User can vote again
+                    setTimeout(() => {
+                        app.showToast("New voting round is ready! 🔥");
+                    }, 2000);
+                }
+            } else {
+                // First time user
+                localStorage.setItem('gas_visited', 'true');
+                
+                // Auto-start after a delay
+                setTimeout(() => {
+                    startApp();
+                }, 4000);
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                goBack();
+            } else if (e.key === 'Enter' && app.currentScreen === 'poll-screen') {
+                if (app.selectedAnswer) {
+                    app.nextPoll();
+                }
+            }
+        });
+
+        // Handle touch gestures for iOS-like experience
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, false);
+
+        document.addEventListener('touchend', function(e) {
+            const touchEndX = e.changedTouches[0].screenX;
+            const touchEndY = e.changedTouches[0].screenY;
+            
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+            
+            // Horizontal swipe (must be more horizontal than vertical)
+            if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+                if (deltaX > 0 && app.screenHistory.length > 1) {
+                    // Swipe right = go back
+                    goBack();
+                }
+            }
+        }, false);
+
+        // ===== MVP AUTH FUNCTIONS (INLINE) =====
+
+        // Format phone number input as user types
+        function formatPhoneInput(input) {
+            const cleaned = input.value.replace(/\D/g, '');
+            let formatted = '';
+
+            if (cleaned.length > 0) {
+                formatted = '(' + cleaned.substring(0, 3);
+            }
+            if (cleaned.length >= 4) {
+                formatted += ') ' + cleaned.substring(3, 6);
+            }
+            if (cleaned.length >= 7) {
+                formatted += '-' + cleaned.substring(6, 10);
+            }
+
+            input.value = formatted;
+        }
+
+        // Send OTP (MVP: Skip SMS, go straight to code entry)
+        function sendOTP(event) {
+            event.preventDefault();
+
+            const phoneInput = document.getElementById('phone-number');
+            const sendBtn = document.getElementById('send-code-btn');
+            const phoneNumber = '+1' + phoneInput.value.replace(/\D/g, '');
+
+            // Validate phone number
+            if (phoneNumber.length !== 12) {
+                app.showToast('❌ Please enter a valid phone number');
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Continuing...';
+
+            // Store phone number
+            localStorage.setItem('yollr_phone', phoneNumber);
+
+            // Switch to OTP screen
+            setTimeout(() => {
+                document.getElementById('phone-auth-screen').classList.add('hidden');
+                document.getElementById('otp-verify-screen').classList.remove('hidden');
+
+                // Setup OTP inputs and focus first digit
+                setupOTPInputs();
+                document.getElementById('otp-1').focus();
+
+                app.showToast('📱 Enter any 6 digits to continue');
+            }, 500);
+        }
+
+        // Setup OTP inputs (auto-advance, auto-submit)
+        function setupOTPInputs() {
+            const inputs = document.querySelectorAll('.otp-digit');
+
+            inputs.forEach((input, index) => {
+                // Auto-advance to next digit
+                input.addEventListener('input', (e) => {
+                    // Only allow numbers
+                    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+
+                    if (e.target.value.length === 1 && index < inputs.length - 1) {
+                        inputs[index + 1].focus();
+                    }
+                });
+
+                // Backspace goes to previous digit
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                        inputs[index - 1].focus();
+                    }
+                });
+            });
+
+            // Auto-submit when all 6 digits entered
+            inputs[5].addEventListener('input', () => {
+                const code = Array.from(inputs).map(input => input.value).join('');
+                if (code.length === 6) {
+                    setTimeout(() => {
+                        verifyOTP({ preventDefault: () => {} });
+                    }, 300);
+                }
+            });
+        }
+
+        // Verify OTP (MVP: Accept any 6 digits)
+        function verifyOTP(event) {
+            event.preventDefault();
+
+            const inputs = document.querySelectorAll('.otp-digit');
+            const code = Array.from(inputs).map(input => input.value).join('');
+            const verifyBtn = document.getElementById('verify-btn');
+
+            if (code.length !== 6) {
+                app.showToast('❌ Please enter 6 digits');
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            // Generate user ID
+            const userId = 'user_' + Date.now();
+
+            // Store user data
+            localStorage.setItem('yollr_user_id', userId);
+            localStorage.setItem('yollr_phone_verified', 'true');
+
+            app.showToast('✅ Verified!');
+
+            // Move to school selection
+            setTimeout(() => {
+                document.getElementById('otp-verify-screen').classList.add('hidden');
+                document.getElementById('school-select-screen').classList.remove('hidden');
+                loadAllSchools();
+            }, 500);
+        }
+
+        // Change phone number
+        function changePhoneNumber() {
+            document.getElementById('otp-verify-screen').classList.add('hidden');
+            document.getElementById('phone-auth-screen').classList.remove('hidden');
+            document.getElementById('phone-number').value = '';
+            document.getElementById('phone-number').focus();
+            document.getElementById('send-code-btn').disabled = false;
+            document.getElementById('send-code-btn').textContent = 'Continue';
+        }
+
+        // Load all schools (no GPS needed)
+        function loadAllSchools() {
+            const SCHOOLS = [
+                { id: "nyc_stuyvesant", name: "Stuyvesant High School", city: "New York", state: "NY" },
+                { id: "nyc_bronx_science", name: "Bronx High School of Science", city: "Bronx", state: "NY" },
+                { id: "nyc_brooklyn_tech", name: "Brooklyn Technical High School", city: "Brooklyn", state: "NY" },
+                { id: "la_beverly", name: "Beverly Hills High School", city: "Beverly Hills", state: "CA" },
+                { id: "la_hollywood", name: "Hollywood High School", city: "Los Angeles", state: "CA" },
+                { id: "sf_lowell", name: "Lowell High School", city: "San Francisco", state: "CA" },
+                { id: "sf_palo_alto", name: "Palo Alto High School", city: "Palo Alto", state: "CA" },
+                { id: "boston_latin", name: "Boston Latin School", city: "Boston", state: "MA" },
+                { id: "chicago_whitney_young", name: "Whitney M. Young Magnet High School", city: "Chicago", state: "IL" },
+                { id: "nyu", name: "New York University", city: "New York", state: "NY" },
+                { id: "ucla", name: "UCLA", city: "Los Angeles", state: "CA" },
+                { id: "usc", name: "USC", city: "Los Angeles", state: "CA" },
+                { id: "stanford", name: "Stanford University", city: "Stanford", state: "CA" },
+                { id: "harvard", name: "Harvard University", city: "Cambridge", state: "MA" },
+                { id: "mit", name: "MIT", city: "Cambridge", state: "MA" },
+                { id: "uchicago", name: "University of Chicago", city: "Chicago", state: "IL" }
+            ];
+
+            const schoolSelect = document.getElementById('school-select');
+            schoolSelect.innerHTML = '<option value="">Select your school...</option>';
+
+            // Group by state
+            const byState = {};
+            SCHOOLS.forEach(school => {
+                if (!byState[school.state]) byState[school.state] = [];
+                byState[school.state].push(school);
+            });
+
+            // Add grouped options
+            Object.keys(byState).sort().forEach(state => {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = state;
+
+                byState[state].forEach(school => {
+                    const option = document.createElement('option');
+                    option.value = school.id;
+                    option.textContent = `${school.name} - ${school.city}`;
+                    optgroup.appendChild(option);
+                });
+
+                schoolSelect.appendChild(optgroup);
+            });
+        }
+
+        // Complete onboarding
+        function completeOnboarding() {
+            const schoolId = document.getElementById('school-select').value;
+            const grade = document.getElementById('grade-select').value;
+
+            if (!schoolId) {
+                app.showToast('❌ Please select your school');
+                return;
+            }
+
+            if (!grade) {
+                app.showToast('❌ Please select your grade');
+                return;
+            }
+
+            // Save user profile
+            localStorage.setItem('yollr_school', schoolId);
+            localStorage.setItem('yollr_grade', grade);
+            localStorage.setItem('yollr_onboarded', 'true');
+
+            // Process referral if user came from invite link
+            processReferral();
+
+            app.showToast('🎉 Welcome to Yollr!');
+
+            // Hide auth screen and show main app
+            setTimeout(() => {
+                document.getElementById('school-select-screen').classList.add('hidden');
+
+                // Show landing screen
+                document.getElementById('landing').classList.remove('hidden');
+                app.currentScreen = 'landing';
+
+                // Initialize invite system
+                initInviteData();
+            }, 800);
+        }
+
+        // ===== INVITE SYSTEM (SKIP THE WAIT) =====
+
+        // Initialize invite data in localStorage
+        function initInviteData() {
+            if (!localStorage.getItem('yollr_invites_sent')) {
+                localStorage.setItem('yollr_invites_sent', '0');
+            }
+            if (!localStorage.getItem('yollr_invites_joined')) {
+                localStorage.setItem('yollr_invites_joined', '0');
+            }
+            if (!localStorage.getItem('yollr_invite_code')) {
+                // Generate unique referral code (user_id + random)
+                const userId = localStorage.getItem('yollr_user_id') || 'user_' + Date.now();
+                const randomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+                localStorage.setItem('yollr_invite_code', randomCode);
+            }
+            if (!localStorage.getItem('yollr_invited_phones')) {
+                localStorage.setItem('yollr_invited_phones', '[]');
+            }
+        }
+
+        // Show invite modal
+        function showInviteModal() {
+            initInviteData();
+
+            const modal = document.getElementById('invite-modal');
+            modal.classList.remove('hidden');
+
+            // Update stats display
+            const invitesSent = localStorage.getItem('yollr_invites_sent') || '0';
+            const invitesJoined = localStorage.getItem('yollr_invites_joined') || '0';
+
+            document.getElementById('invites-sent').textContent = invitesSent;
+            document.getElementById('invites-joined').textContent = invitesJoined;
+
+            // Reset reward display
+            document.getElementById('invite-reward').classList.add('hidden');
+
+            // Focus invite input
+            setTimeout(() => {
+                document.getElementById('invite-phone').focus();
+            }, 300);
+        }
+
+        // Close invite modal
+        function closeInviteModal() {
+            const modal = document.getElementById('invite-modal');
+            modal.classList.add('hidden');
+            document.getElementById('invite-phone').value = '';
+        }
+
+        // Format invite phone input
+        function formatInvitePhone(input) {
+            const cleaned = input.value.replace(/\D/g, '');
+            let formatted = '';
+
+            if (cleaned.length > 0) {
+                formatted = '(' + cleaned.substring(0, 3);
+            }
+            if (cleaned.length >= 4) {
+                formatted += ') ' + cleaned.substring(3, 6);
+            }
+            if (cleaned.length >= 7) {
+                formatted += '-' + cleaned.substring(6, 10);
+            }
+
+            input.value = formatted;
+        }
+
+        // Send invite
+        function sendInvite() {
+            const inviteInput = document.getElementById('invite-phone');
+            const phoneNumber = '+1' + inviteInput.value.replace(/\D/g, '');
+
+            // Validate phone number
+            if (phoneNumber.length !== 12) {
+                app.showToast('❌ Please enter a valid phone number');
+                return;
+            }
+
+            // Check if already invited
+            const invitedPhones = JSON.parse(localStorage.getItem('yollr_invited_phones') || '[]');
+            if (invitedPhones.includes(phoneNumber)) {
+                app.showToast('⚠️ You already invited this friend!');
+                return;
+            }
+
+            // Get referral code
+            const referralCode = localStorage.getItem('yollr_invite_code');
+            const inviteLink = `https://yolr.app?ref=${referralCode}`;
+
+            // Create SMS message
+            const message = encodeURIComponent(
+                `🔥 Join me on Yolr - the anonymous compliment app!\n\n` +
+                `Use my code: ${referralCode}\n\n` +
+                `Download: ${inviteLink}`
+            );
+
+            // Open SMS app (mobile) or show share link (desktop)
+            const smsLink = `sms:${phoneNumber}?&body=${message}`;
+
+            try {
+                // Track invite
+                invitedPhones.push(phoneNumber);
+                localStorage.setItem('yollr_invited_phones', JSON.stringify(invitedPhones));
+
+                // Update invite count
+                const currentCount = parseInt(localStorage.getItem('yollr_invites_sent') || '0');
+                localStorage.setItem('yollr_invites_sent', (currentCount + 1).toString());
+
+                // Update UI
+                document.getElementById('invites-sent').textContent = (currentCount + 1).toString();
+
+                // Show success reward
+                document.getElementById('invite-reward').classList.remove('hidden');
+
+                // Open SMS app
+                window.location.href = smsLink;
+
+                app.showToast('📱 Opening messages...');
+
+                // Clear input
+                inviteInput.value = '';
+
+                // Close modal after short delay
+                setTimeout(() => {
+                    closeInviteModal();
+                }, 3000);
+
+            } catch (error) {
+                console.error('Error sending invite:', error);
+                app.showToast('❌ Could not open messages. Try copying the link manually.');
+            }
+        }
+
+        // Check if user arrived via referral link
+        function checkReferralCode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const referralCode = urlParams.get('ref');
+
+            if (referralCode) {
+                // Store referral code
+                localStorage.setItem('yollr_referred_by', referralCode);
+
+                // Show welcome message
+                setTimeout(() => {
+                    app.showToast('🎉 Welcome! Your friend will get bonus rewards!');
+                }, 1000);
+            }
+        }
+
+        // Process successful referral (when new user completes onboarding)
+        function processReferral() {
+            const referredBy = localStorage.getItem('yollr_referred_by');
+
+            if (referredBy) {
+                // In real app: send to server to credit the referrer
+                // For MVP: just track locally
+                console.log('User referred by code:', referredBy);
+
+                // Clear referral code (one-time use)
+                localStorage.removeItem('yollr_referred_by');
+            }
+        }
+
+        // Unlock polls early (when friend joins)
+        function unlockPollsEarly() {
+            // Clear cooldown timer
+            localStorage.removeItem('yollr_last_poll_time');
+
+            // Show celebration
+            app.showToast('🎉 Friend joined! Your polls are unlocked!');
+            app.createConfetti();
+
+            // Update UI
+            if (app.cooldownInterval) {
+                clearInterval(app.cooldownInterval);
+            }
+            updateCooldownDisplay();
+        }
+
+        // Check for new referrals (simulate - in real app would be server-side)
+        function checkForNewReferrals() {
+            const invitesSent = parseInt(localStorage.getItem('yollr_invites_sent') || '0');
+            const invitesJoined = parseInt(localStorage.getItem('yollr_invites_joined') || '0');
+
+            // Simulate: 30% chance a sent invite converts (for MVP testing)
+            if (invitesSent > invitesJoined && Math.random() < 0.3) {
+                // Update joined count
+                localStorage.setItem('yollr_invites_joined', (invitesJoined + 1).toString());
+
+                // Unlock polls
+                unlockPollsEarly();
+            }
+        }
+
+        // Auto-format phone input on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const phoneInput = document.getElementById('phone-number');
+            if (phoneInput) {
+                phoneInput.addEventListener('input', () => formatPhoneInput(phoneInput));
+            }
+
+            // Auto-format invite phone input
+            const invitePhoneInput = document.getElementById('invite-phone');
+            if (invitePhoneInput) {
+                invitePhoneInput.addEventListener('input', () => formatInvitePhone(invitePhoneInput));
+            }
+
+            // Check if user is already authenticated
+            const isOnboarded = localStorage.getItem('yollr_onboarded');
+            const isVerified = localStorage.getItem('yollr_phone_verified');
+
+            if (isOnboarded && isVerified) {
+                // User already completed onboarding, hide auth screens
+                document.getElementById('phone-auth-screen').classList.add('hidden');
+                document.getElementById('otp-verify-screen').classList.add('hidden');
+                document.getElementById('school-select-screen').classList.add('hidden');
+
+                // Initialize invite system
+                initInviteData();
+
+                // Check for referral code in URL
+                checkReferralCode();
+
+                // Periodically check for new referrals (every 30 seconds)
+                setInterval(checkForNewReferrals, 30000);
+            } else {
+                // Show phone auth screen
+                document.getElementById('phone-auth-screen').classList.remove('hidden');
+            }
+        });
+
+        console.log('🔥 MVP Auth initialized');
+    </script>
+</body>
+</html>

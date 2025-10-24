@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mv campuscheers_mvp_prototype.html yolr_app.html)",
+      "Bash(node -e \"console.log(''Node.js ready ✅''); console.log(''Server will run at: http://192.168.1.252:5000'');\")",
+      "Bash(netstat -ano)",
+      "Bash(findstr :5000)",
+      "Bash(npm start)",
+      "Bash(curl -I http://localhost:5000)",
+      "Bash(npx ngrok http 5000)",
+      "Bash(timeout /t 3 /nobreak)",
+      "Bash(where ngrok)",
+      "Bash(ngrok http 5000 --log stdout)",
+      "Bash(\"C:\\Users\\New User\\Downloads\\ngrok-v3-stable-windows-amd64\\ngrok.exe\" http 5000)",
+      "Bash(npm install firebase firebase-admin --save)",
+      "Bash(tasklist)",
+      "Bash(findstr ngrok)",
+      "Bash(taskkill /F /PID 51972)",
+      "Bash(taskkill //F //PID 51972)",
+      "Bash(\"C:\\Users\\New User\\Downloads\\ngrok-v3-stable-windows-amd64\\ngrok.exe\" http 5000 --log stdout)",
+      "Bash(curl -I http://localhost:5000/yolr_app.html)",
+      "Bash(node -e \"const now = new Date(); const stored = JSON.parse(localStorage?.getItem(''yollr_now_time'') || ''{}''); console.log(''Current time:'', now.toLocaleTimeString()); console.log(''Stored Yollr Now time:'', stored);\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

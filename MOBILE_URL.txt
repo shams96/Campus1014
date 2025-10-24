@@ -1,0 +1,27 @@
+═══════════════════════════════════════════════════
+   YOLLR MOBILE TESTING - CORRECT URL
+═══════════════════════════════════════════════════
+
+   📱 TYPE THIS ON YOUR MOBILE BROWSER:
+
+   http://192.168.1.252:5000
+
+   ⚠️  IMPORTANT: Port is 5000 (FOUR zeros)
+       NOT 500 (two zeros)
+
+═══════════════════════════════════════════════════
+
+✅ CHECKLIST:
+   □ Server running (see terminal)
+   □ Mobile on same WiFi
+   □ URL has :5000 at the end
+   □ Firewall allows Node.js
+
+═══════════════════════════════════════════════════
+
+🚨 If it doesn't work:
+   1. Check you typed 5000, not 500
+   2. Verify same WiFi network
+   3. See TROUBLESHOOTING.md
+
+═══════════════════════════════════════════════════
